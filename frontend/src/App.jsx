@@ -38,9 +38,10 @@ export default function App() {
         <Route path="wallet" element={<RequireUser><Wallet /></RequireUser>} />
         <Route path="admin" element={<RequireUser admin><Admin /></RequireUser>} />
         <Route path="*" element={
-          <div className="py-20 text-center">
-            <h1 className="mb-4 text-3xl font-bold">Page not found</h1>
-            <Link to="/" className="btn">Back to movies</Link>
+          <div className="py-24 text-center">
+            <h1 className="title text-5xl sm:text-6xl">Wrong screen</h1>
+            <p className="soft mt-4 mb-8 text-lg">There&apos;s no page at this address.</p>
+            <Link to="/" className="btn">See what&apos;s on</Link>
           </div>
         } />
       </Route>

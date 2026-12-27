@@ -1,15 +1,97 @@
 @import "tailwindcss";
+@import "@fontsource-variable/anek-latin/standard.css";
+
+/* Curtain green and marigold. Film posters bring all other colour. */
+:root {
+  color-scheme: light dark;
+  --ground: #e9f0ec;
+  --panel: #ffffff;
+  --ink: #10231f;
+  --soft: #4d635c;
+  --line: #c6d4cd;
+  --curtain: #0d3b34;
+  --danger: #b3261e;
+  --good: #1c7a4a;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #0a1815;
+    --panel: #12271f;
+    --ink: #e8f1ec;
+    --soft: #9db3aa;
+    --line: #27433a;
+    --curtain: #0d2f29;
+    --danger: #ff8a7a;
+    --good: #6fd39b;
+  }
+}
+
+@theme inline {
+  --font-sans: "Anek Latin Variable", system-ui, sans-serif;
+  --color-ground: var(--ground);
+  --color-panel: var(--panel);
+  --color-ink: var(--ink);
+  --color-soft: var(--soft);
+  --color-line: var(--line);
+  --color-curtain: var(--curtain);
+  --color-danger: var(--danger);
+  --color-good: var(--good);
+  --color-marigold: #f7b500;
+  --color-night: #071310;
+}
 
 @layer base {
-  :root { color-scheme: light dark; }
-  body { @apply bg-zinc-50 text-zinc-900 antialiased dark:bg-zinc-950 dark:text-zinc-100; }
+  body { overflow-x: clip; @apply bg-ground font-sans text-base text-ink antialiased; }
+  :focus-visible { outline: 3px solid var(--color-marigold); outline-offset: 2px; }
+  h1, h2, h3 { text-wrap: balance; }
+  button { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
 }
 
 @layer components {
-  .btn { @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50; }
-  .btn-ghost { @apply bg-transparent text-zinc-700 ring-1 ring-zinc-300 hover:bg-zinc-100 dark:text-zinc-200 dark:ring-zinc-700 dark:hover:bg-zinc-800; }
-  .btn-danger { @apply bg-rose-600 hover:bg-rose-500; }
-  .input { @apply w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 dark:border-zinc-700 dark:bg-zinc-900; }
-  .card { @apply rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900; }
-  .muted { @apply text-sm text-zinc-500 dark:text-zinc-400; }
+  /* The wide, heavy cut of Anek: film titles and page titles only. */
+  .title { font-weight: 800; font-stretch: 118%; line-height: 0.98; letter-spacing: -0.015em; }
+
+  .btn { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-marigold px-5 pt-0.5 text-base font-semibold text-[#1d1700] transition-colors hover:bg-[#ffc933] disabled:opacity-45; }
+  .btn-quiet { @apply bg-transparent text-ink ring-1 ring-line ring-inset hover:bg-ink/6; }
+  .btn-danger { @apply bg-transparent text-danger ring-1 ring-danger/50 ring-inset hover:bg-danger/10; }
+  .btn-small { @apply min-h-9 px-3.5 text-sm; }
+
+  .input { @apply min-h-11 w-full rounded-lg border border-line bg-panel px-3.5 pt-0.5 text-base placeholder:text-soft; }
+  .panel { @apply rounded-xl bg-panel p-5 ring-1 ring-line; }
+  .soft { @apply text-soft; }
+  .link { @apply font-semibold underline decoration-marigold decoration-2 underline-offset-4 hover:decoration-ink; }
+  .chip { @apply inline-flex min-h-9 items-center rounded-md px-3 pt-0.5 text-sm font-semibold ring-1 ring-line ring-inset; }
+
+  /* A paper ticket: two notches where the stub tears off, --cut from the left (or top, when narrow). */
+  .ticket {
+    --notch: 11px;
+    mask: radial-gradient(circle var(--notch) at var(--cut) 0, #0000 97%, #000) top / 100% 51% no-repeat,
+      radial-gradient(circle var(--notch) at var(--cut) 100%, #0000 97%, #000) bottom / 100% 51% no-repeat;
+  }
+  .ticket-tall {
+    --notch: 11px;
+    mask: radial-gradient(circle var(--notch) at 0 var(--cut), #0000 97%, #000) left / 51% 100% no-repeat,
+      radial-gradient(circle var(--notch) at 100% var(--cut), #0000 97%, #000) right / 51% 100% no-repeat;
+  }
+
+  /* The full ticket: stub below on phones, at the side from 48rem, so the notches turn with it. */
+  @media (width >= 48rem) {
+    .ticket-turns {
+      mask: radial-gradient(circle var(--notch) at var(--cut) 0, #0000 97%, #000) top / 100% 51% no-repeat,
+        radial-gradient(circle var(--notch) at var(--cut) 100%, #0000 97%, #000) bottom / 100% 51% no-repeat;
+    }
+  }
+
+  .seat { @apply rounded-t-[45%] rounded-b-[18%] text-[11px] font-semibold transition-transform; width: var(--seat); height: var(--seat); }
+  .seat:not(:disabled):hover { transform: translateY(-2px); }
+
+  .skeleton { @apply animate-pulse rounded-lg bg-ink/8; }
+}
+
+@keyframes lights-down { from { opacity: 0; } }
+.lights-down { animation: lights-down 700ms ease-out; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation: none !important; transition: none !important; }
 }

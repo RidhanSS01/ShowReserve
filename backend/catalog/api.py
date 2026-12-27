@@ -1,5 +1,8 @@
 """Public catalog: /api/v1/movies and /api/v1/shows. Admin writes live in showreserve.admin_api."""
 
+from datetime import timedelta
+
+from django.utils import timezone
 from ninja import Router
 
 from bookings.models import Seat
@@ -27,6 +30,12 @@ def movie_detail(request, movie_id: int):
 @router.get("/movies/{movie_id}/shows", response=list[ShowOut])
 def movie_shows(request, movie_id: int):
     return services.upcoming_shows().filter(movie=services.get_movie(movie_id))
+
+
+@router.get("/shows", response=list[ShowOut])
+def coming_shows(request):
+    """Every show in the next 7 days, soonest first."""
+    return services.upcoming_shows().filter(starts_at__lt=timezone.now() + timedelta(days=7))
 
 
 @router.get("/shows/{show_id}", response=ShowOut)

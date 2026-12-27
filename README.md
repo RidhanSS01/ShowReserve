@@ -3,6 +3,9 @@
 Movie seat booking that stays correct when everyone clicks at once: time-limited seat
 holds, a coin wallet with an auditable ledger, and natural-language movie search.
 
+![Home page: the next film to start, search, and a poster for each film](docs/screenshots/home.png)
+![Choosing seats under a glowing screen, with the order shown as a ticket](docs/screenshots/seats.png)
+
 **Stack:** Django 5.2 · django-ninja · PostgreSQL + pgvector · Redis · React · Vite · Tailwind
 
 ## Highlights
@@ -14,6 +17,7 @@ holds, a coin wallet with an auditable ledger, and natural-language movie search
 - **Smart search** ("funny tamil movie under 2 hours"): filters, typo correction, keywords and local embeddings, scored on [209 labelled queries](docs/SEARCH_EVALUATION.md). No external AI service.
 - **Booking assistant** (optional): "2 seats for a sci-fi movie tomorrow evening under 400 coins". A language model finds the show and holds the seats; it has no way to pay. Scored on [54 test conversations](docs/ASSISTANT_EVALUATION.md).
 - **Abuse limits.** Capped unpaid seat holds, per-account sign-in attempts, and tickets that admit once.
+- **Posters without image files.** Each film without a poster link gets one drawn in code from its genre and title.
 - Email-code sign-up, rate limiting, CSRF-protected sessions, request IDs, health check, OpenAPI docs.
 
 ## Run it

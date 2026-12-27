@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { api } from "../api.js";
-import { Empty, Loaded } from "../components/ui.jsx";
-import { coins, formatDateTime } from "../format.js";
+import { Stamp } from "../components/art.jsx";
+import { Empty, Loaded, PageTitle } from "../components/ui.jsx";
+import { coins, formatDay, formatTime } from "../format.js";
 import { useToast } from "../toast.jsx";
 import { useLoad } from "../useLoad.js";
 
@@ -14,8 +15,8 @@ const EXAMPLES = [
 ];
 
 const Bubble = ({ role, children }) => (
-  <li className={`max-w-[85%] rounded-2xl px-4 py-2 whitespace-pre-wrap ${
-    role === "user" ? "self-end bg-indigo-600 text-white" : "self-start bg-zinc-100 dark:bg-zinc-800"}`}>
+  <li className={`max-w-[85%] rounded-2xl px-4 pt-2.5 pb-2 text-lg leading-snug whitespace-pre-wrap ${
+    role === "user" ? "self-end rounded-br-sm bg-curtain text-white" : "self-start rounded-bl-sm bg-panel ring-1 ring-line"}`}>
     <span className="sr-only">{role === "user" ? "You: " : "Assistant: "}</span>
     {children}
   </li>
@@ -23,15 +24,16 @@ const Bubble = ({ role, children }) => (
 
 /** Built from the server's own data, not from what the assistant says. Paying stays a human click. */
 const HoldCard = ({ hold }) => (
-  <div className="card mt-4 flex flex-wrap items-center gap-3 border-indigo-500">
-    <div className="mr-auto">
-      <p className="font-semibold">{hold.show.movie.title}</p>
-      <p className="muted">
-        {formatDateTime(hold.show.starts_at)} · {hold.seats.map((s) => s.label).join(", ")} · {coins(hold.total_price)}
-      </p>
-      <p className="muted">On hold, not booked yet.</p>
+  <div className="ticket mt-5 flex overflow-hidden rounded-xl bg-panel [--cut:7rem]">
+    <Stamp film={hold.show.movie} className="w-28 shrink-0" />
+    <div className="flex flex-1 flex-wrap items-center gap-x-5 gap-y-3 py-4 pr-5 pl-6">
+      <div className="mr-auto">
+        <p className="text-xl leading-tight font-bold">{hold.show.movie.title}</p>
+        <p>{formatDay(hold.show.starts_at)}, {formatTime(hold.show.starts_at)}</p>
+        <p className="soft">Seats {hold.seats.map((s) => s.label).join(", ")}, {coins(hold.total_price)}. On hold, not booked yet.</p>
+      </div>
+      <Link className="btn" to={`/shows/${hold.show.id}`}>Review and pay</Link>
     </div>
-    <Link className="btn" to={`/shows/${hold.show.id}`}>Review and pay</Link>
   </div>
 );
 
@@ -68,19 +70,18 @@ function Chat({ initial }) {
     }
   };
 
-  if (!chat.enabled) return <Empty>The assistant is switched off.</Empty>;
+  if (!chat.enabled) return <div className="pt-10"><Empty title="The assistant is switched off" /></div>;
   const isNew = chat.messages.length === 0 && !sending;
   return (
-    <div className="mx-auto max-w-2xl">
-      <div className="mb-4 flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Booking assistant</h1>
-        {!isNew && <button className="btn btn-ghost" disabled={sending !== null} onClick={restart}>New chat</button>}
-      </div>
+    <div className="mx-auto max-w-3xl pt-10">
+      <PageTitle aside={!isNew && <button className="btn btn-quiet btn-small" disabled={sending !== null} onClick={restart}>New chat</button>}>
+        Booking assistant
+      </PageTitle>
       {isNew ? (
         <div className="flex flex-col items-start gap-2">
-          <p className="muted mb-1">Say what you&apos;d like to see. I can find shows and hold seats; you do the paying.</p>
+          <p className="mb-3 max-w-xl text-lg">Say what you&apos;d like to see and how many of you are coming. I&apos;ll find the show and hold the seats. You do the paying.</p>
           {EXAMPLES.map((example) => (
-            <button key={example} className="btn btn-ghost text-left" onClick={() => send(example)}>{example}</button>
+            <button key={example} className="btn btn-quiet bg-panel text-left" onClick={() => send(example)}>{example}</button>
           ))}
         </div>
       ) : (

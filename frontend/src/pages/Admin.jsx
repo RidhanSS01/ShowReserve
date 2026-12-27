@@ -1,8 +1,9 @@
 import { useState } from "react";
 
 import { api } from "../api.js";
-import { Empty, Field, Loaded } from "../components/ui.jsx";
-import { coins, formatDateTime } from "../format.js";
+import { Stamp } from "../components/art.jsx";
+import { Confirm, Empty, Field, Loaded, PageTitle } from "../components/ui.jsx";
+import { coins, formatDay, formatTime } from "../format.js";
 import { useToast } from "../toast.jsx";
 import { useLoad } from "../useLoad.js";
 
@@ -22,19 +23,32 @@ function useAction(reload) {
   };
 }
 
-function Row({ title, detail, onRemove, removeLabel = "Remove" }) {
+function Row({ film, title, children, removeLabel = "Remove", warning, onRemove }) {
+  const [ask, setAsk] = useState(null);
   return (
-    <li className="card flex items-center gap-3">
-      <div className="mr-auto">
-        <p className="font-semibold">{title}</p>
-        <p className="muted">{detail}</p>
+    <li className="flex items-center gap-4 py-3">
+      {film && <Stamp film={film} className="size-14 shrink-0 rounded-lg" />}
+      <div className="grid min-w-0 flex-1 items-center gap-x-6 gap-y-1 md:grid-cols-2">
+        <p className="text-lg leading-tight font-semibold">{title}</p>
+        <div className="soft">{children}</div>
       </div>
-      <button className="btn btn-danger" onClick={() => window.confirm(`${removeLabel} “${title}”?`) && onRemove()}>
+      <button className="btn btn-danger btn-small shrink-0"
+        onClick={() => setAsk({ title: `${removeLabel}?`, text: `${title}. ${warning}`, action: removeLabel, onYes: onRemove })}>
         {removeLabel}
       </button>
+      <Confirm ask={ask} onClose={() => setAsk(null)} />
     </li>
   );
 }
+
+const List = ({ children }) => <ul className="mt-8 divide-y divide-line border-y border-line">{children}</ul>;
+
+const Select = ({ label, children, ...props }) => (
+  <label className="block">
+    <span className="mb-1 block font-semibold">{label}</span>
+    <select className="input" {...props}>{children}</select>
+  </label>
+);
 
 function Shows({ shows, movies, screens, act }) {
   const [form, setForm] = useState({ movie_id: "", screen_number: "", starts_at: "", base_price: "200" });
@@ -51,27 +65,36 @@ function Shows({ shows, movies, screens, act }) {
 
   return (
     <>
-      <form onSubmit={add} className="card mb-4 grid gap-3 sm:grid-cols-5">
-        <select className="input" required value={form.movie_id} onChange={set("movie_id")} aria-label="Movie">
-          <option value="">Movie</option>
+      <form onSubmit={add} className="panel grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1.4fr_1fr_auto]">
+        <Select label="Film" required value={form.movie_id} onChange={set("movie_id")}>
+          <option value="">Choose a film</option>
           {movies.map((m) => <option key={m.id} value={m.id}>{m.title}</option>)}
-        </select>
-        <select className="input" required value={form.screen_number} onChange={set("screen_number")} aria-label="Screen">
-          <option value="">Screen</option>
+        </Select>
+        <Select label="Screen" required value={form.screen_number} onChange={set("screen_number")}>
+          <option value="">Choose</option>
           {screens.map((s) => <option key={s.number} value={s.number}>Screen {s.number}</option>)}
-        </select>
-        <input className="input" type="datetime-local" required value={form.starts_at} onChange={set("starts_at")} aria-label="Start time" />
-        <input className="input" type="number" min="1" required value={form.base_price} onChange={set("base_price")} aria-label="Base price in coins" />
-        <button className="btn">Schedule</button>
+        </Select>
+        <Field label="Starts" type="datetime-local" required value={form.starts_at} onChange={set("starts_at")} />
+        <Field label="Price (coins)" type="number" min="1" required value={form.base_price} onChange={set("base_price")} />
+        <button className="btn">Add show</button>
       </form>
-      <ul className="space-y-2">
-        {shows.map(({ show, seats_sold, seats_total, revenue }) => (
-          <Row key={show.id} title={`${show.movie.title} · ${formatDateTime(show.starts_at)}`}
-            detail={`Screen ${show.screen_number} · ${seats_sold}/${seats_total} sold · ${coins(revenue)}`}
-            removeLabel="Cancel show"
-            onRemove={() => act(() => api.del(`/admin/shows/${show.id}`))} />
-        ))}
-      </ul>
+      {shows.length === 0 ? <div className="mt-8"><Empty title="No upcoming shows" /></div> : (
+        <List>
+          {shows.map(({ show, seats_sold, seats_total, revenue }) => (
+            <Row key={show.id} film={show.movie} title={show.movie.title}
+              removeLabel="Cancel show" warning="Everyone who booked gets a full refund. You can't undo this."
+              onRemove={() => act(() => api.del(`/admin/shows/${show.id}`))}>
+              <p>{formatDay(show.starts_at)}, {formatTime(show.starts_at)}, Screen {show.screen_number}</p>
+              <p className="flex flex-wrap items-center gap-x-3">
+                <span aria-hidden="true" className="h-2 w-24 overflow-hidden rounded-full bg-line">
+                  <span className="block h-full bg-marigold" style={{ width: `${(100 * seats_sold) / Math.max(seats_total, 1)}%` }} />
+                </span>
+                {seats_sold} of {seats_total} sold, {coins(revenue)}
+              </p>
+            </Row>
+          ))}
+        </List>
+      )}
     </>
   );
 }
@@ -83,26 +106,28 @@ function Movies({ movies, act }) {
   const add = async (e) => {
     e.preventDefault();
     const body = { ...form, duration_minutes: Number(form.duration_minutes), genres: form.genres.split(",") };
-    if (await act(() => api.post("/admin/movies", body), "Movie added.")) setForm(empty);
+    if (await act(() => api.post("/admin/movies", body), "Film added.")) setForm(empty);
   };
 
   return (
     <>
-      <form onSubmit={add} className="card mb-4 grid gap-3 sm:grid-cols-2">
+      <form onSubmit={add} className="panel grid gap-4 sm:grid-cols-2">
         <Field label="Title" required value={form.title} onChange={set("title")} />
         <Field label="Language" required value={form.language} onChange={set("language")} />
-        <Field label="Genres (comma separated)" required value={form.genres} onChange={set("genres")} />
+        <Field label="Genres" hint="Separate with commas" required value={form.genres} onChange={set("genres")} />
         <Field label="Runtime (minutes)" type="number" min="1" max="600" required value={form.duration_minutes} onChange={set("duration_minutes")} />
-        <Field label="Poster URL (optional)" type="url" value={form.poster_url} onChange={set("poster_url")} />
+        <Field label="Poster link (optional)" hint="Without one, we draw a poster" type="url" value={form.poster_url} onChange={set("poster_url")} />
         <Field label="Description" required value={form.description} onChange={set("description")} />
-        <button className="btn sm:col-span-2">Add movie</button>
+        <button className="btn justify-self-start">Add film</button>
       </form>
-      <ul className="space-y-2">
+      <List>
         {movies.map((m) => (
-          <Row key={m.id} title={m.title} detail={`${m.language} · ${m.genres.join(", ")}`}
-            onRemove={() => act(() => api.del(`/admin/movies/${m.id}`), "Movie removed.")} />
+          <Row key={m.id} film={m} title={m.title} warning="It will no longer be listed."
+            onRemove={() => act(() => api.del(`/admin/movies/${m.id}`), "Film removed.")}>
+            {m.language}, {m.genres.join(", ")}
+          </Row>
         ))}
-      </ul>
+      </List>
     </>
   );
 }
@@ -137,24 +162,25 @@ function Screens({ screens, act }) {
 
   return (
     <>
-      <form onSubmit={add} className="card mb-4 grid gap-3 sm:grid-cols-3">
+      <form onSubmit={add} className="panel grid gap-4 sm:grid-cols-3">
         {inputs.map(([key, label, min, max]) => (
           <Field key={key} label={label} type="number" min={min} max={max} required value={form[key]} onChange={set(key)} />
         ))}
-        <button className="btn sm:col-span-3">Add screen</button>
+        <button className="btn justify-self-start">Add screen</button>
       </form>
-      <ul className="space-y-2">
+      <List>
         {screens.map((s) => (
-          <Row key={s.number} title={`Screen ${s.number}`}
-            detail={`${s.layout.rows.length} rows, ${s.layout.rows.flatMap((r) => r.seats).filter((x) => x.type !== "disabled").length} seats`}
-            onRemove={() => act(() => api.del(`/admin/screens/${s.number}`), "Screen removed.")} />
+          <Row key={s.number} title={`Screen ${s.number}`} warning="You can't schedule shows on it any more."
+            onRemove={() => act(() => api.del(`/admin/screens/${s.number}`), "Screen removed.")}>
+            {s.layout.rows.length} rows, {s.layout.rows.flatMap((r) => r.seats).filter((x) => x.type !== "disabled").length} seats
+          </Row>
         ))}
-      </ul>
+      </List>
     </>
   );
 }
 
-const TABS = ["shows", "movies", "screens"];
+const TABS = [["shows", "Shows"], ["movies", "Films"], ["screens", "Screens"]];
 
 export default function Admin() {
   const [tab, setTab] = useState("shows");
@@ -165,25 +191,24 @@ export default function Admin() {
   const act = useAction(state.reload);
 
   return (
-    <>
-      <h1 className="mb-4 text-3xl font-bold">Admin</h1>
-      <div className="mb-6 flex gap-2">
-        {TABS.map((name) => (
-          <button key={name} className={`btn capitalize ${tab === name ? "" : "btn-ghost"}`} onClick={() => setTab(name)}>
-            {name}
-          </button>
-        ))}
-      </div>
+    <div className="pt-10">
+      <PageTitle aside={(
+        <div className="flex gap-2">
+          {TABS.map(([key, name]) => (
+            <button key={key} aria-pressed={tab === key} onClick={() => setTab(key)}
+              className={`btn btn-small ${tab === key ? "!bg-ink !text-ground" : "btn-quiet"}`}>{name}</button>
+          ))}
+        </div>
+      )}>Admin</PageTitle>
       <Loaded state={state}>
         {([shows, movies, screens]) => (
           <>
             {tab === "shows" && <Shows shows={shows} movies={movies} screens={screens} act={act} />}
             {tab === "movies" && <Movies movies={movies} act={act} />}
             {tab === "screens" && <Screens screens={screens} act={act} />}
-            {tab === "shows" && shows.length === 0 && <Empty>No upcoming shows.</Empty>}
           </>
         )}
       </Loaded>
-    </>
+    </div>
   );
 }
