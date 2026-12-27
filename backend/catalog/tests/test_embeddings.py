@@ -10,7 +10,7 @@ from catalog.models import Movie, MovieEmbedding
 pytestmark = pytest.mark.django_db
 
 TOPICS = [("time loop", "relives"), ("heist", "robbery", "thieves"), ("cooking", "kitchen", "chef")]
-NDCG_FLOOR = 0.80  # with the real model, over all queries
+NDCG_FLOOR = 0.82  # with the real model, over all queries
 
 
 def fake_encode(texts):

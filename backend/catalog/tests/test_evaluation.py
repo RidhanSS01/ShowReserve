@@ -7,7 +7,7 @@ from catalog.evaluation import ndcg_at, recall_at
 from catalog.management.commands.evaluate_search import current_search, load_films
 
 # Raise this whenever search improves, so the gain cannot be lost unnoticed.
-NDCG_FLOOR = 0.66
+NDCG_FLOOR = 0.68
 
 
 def test_labels_are_consistent():

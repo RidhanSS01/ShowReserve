@@ -25,7 +25,7 @@ STOPWORDS = frozenset(
     "movies my need new nice of on one or our picture please recommend recommendation really she should show shows "
     "some someone something suggest than that the their them there these they thing think this those to too tonight "
     "today tomorrow us very want was watch watching we weekend what when where which who whose will with would you "
-    "your not no non without except nothing".split()
+    "your not no non without except nothing ones".split()
 )
 
 # How people ask for a genre. Each phrase means "one of these genres". Longest phrase first.
@@ -33,7 +33,7 @@ _GENRE_WORDS = {
     ("Action",): "action|action-packed",
     ("Adventure",): "adventure|adventurous",
     ("Animation",): "animation|animated|anime|cartoon",
-    ("Comedy",): "comedy|comedic|comic|funny|hilarious|humorous|humour|humor|laugh|silly",
+    ("Comedy",): "comedy|comedies|comedic|comic|funny|hilarious|humorous|humour|humor|laugh|silly",
     ("Crime",): "crime|gangster",
     ("Documentary",): "documentary|docu",
     ("Drama",): "drama|dramatic|emotional",
@@ -59,16 +59,31 @@ LANGUAGES = (
 ).split()
 
 _NEGATION = (
-    r"(?:not|no|non|nothing|without|except|excluding|anything but|other than|isn'?t|hate"
-    r"|(?:do not|don'?t) (?:want|like))"
+    r"(?:(?:not|isn'?t) (?:really )?(?:in the mood for|into|interested in|keen on|a fan of)"
+    r"|not|no|non|nothing|without|except|excluding|anything but|other than|isn'?t|hate|can'?t stand"
+    r"|(?:do not|don'?t) (?:want|like|need|feel like|show me|give me))"
+)
+# These also turn up in plots ("kids who skip school"), so they only count right before a genre or language.
+_SKIP = r"(?:skip|avoid|minus|exclude|leave out|(?:sick|tired|bored|enough) of|(?:bored|fed up) with)"
+# Words that may stand between a negation and what it negates: "not another", "sick of all the".
+_NEGATION_FILLER = (
+    r"(?:(?:a|an|any|anything|something|another|the|all|these|those|more|in|to|watch|see|too|so|very|really|is)\s+)*"
 )
 _NUMBER_WORDS = {"one": 1, "two": 2, "three": 3, "four": 4}
 _AMOUNT = r"(\d+(?:\.\d+)?|an?|one|two|three|four)"
-_UNIT = r"(hours?|hrs?|h|minutes?|mins?)\b"
 _AND_A_HALF = r"(\s+and\s+a\s+half)?"
+_LENGTH = rf"{_AMOUNT}{_AND_A_HALF}\s*(hours?|hrs?|h|minutes?|mins?)\b{_AND_A_HALF}"
 _AT_MOST = r"\b(?:under|below|less than|shorter than|within|at most|up to)\s+"
 _AT_LEAST = r"\b(?:over|above|more than|longer than|at least)\s+"
+# Turns a limit around: "nothing longer than", "don't want a film that runs over".
+_REVERSED = (
+    rf"(\b(?:{_NEGATION}|never|can'?t|(?:do|does|is|are|should|must|wo)n'?t)\s+"
+    r"(?:(?:a|an|any|anything|something|one|ones|movies?|films?|shows?|tickets?|that|that's|which|is|are|be|to|the|much"
+    r"|too|do|have|want|watch|see|sit|through|go|goes|going|runs?|running|lasts?|lasting|costs?|costing|priced|spend|pay)\s+)*)"
+)
 _CURRENCY = r"(?:coins?|rs|rupees)"
+_PRICE = r"(?:rs\.?\s*|coins?\s*)?(?P<price>\d+)"
+_CHEAPER = rf"(?:under|below|less than|cheaper than)\s+{_PRICE}(?:\s*{_CURRENCY})?\b"
 
 
 @dataclass
@@ -131,7 +146,7 @@ FILTER_WORDS = frozenset(word for phrase in _FILTERS for word in phrase.split())
 # Words the patterns in parse() look for, so they must survive typo correction.
 _SYNTAX_WORDS = frozenset(
     "under below shorter within above longer cheaper hours minutes coins rupees three except excluding other "
-    "children daughter daughters small young little romcom romcoms".split()
+    "children daughter daughters small young little romcom romcoms minus avoid exclude enough tired bored".split()
 )
 
 
@@ -168,19 +183,23 @@ def parse(raw: str) -> Query:
         return match
 
     def minutes(match) -> int:
-        amount, unit, half = match.groups()
+        _, amount, half_before, unit, half_after = match.groups()
         value = 1 if amount in ("a", "an") else _NUMBER_WORDS.get(amount) or float(amount)
-        value += 0.5 if half else 0
+        value += 0.5 if half_before or half_after else 0
         return int(min(value, 10_000) * (60 if unit.startswith("h") else 1))
 
-    if m := take(_AT_MOST + _AMOUNT + r"\s*" + _UNIT + _AND_A_HALF):
-        q.max_minutes = minutes(m)
-    if m := take(_AT_LEAST + _AMOUNT + r"\s*" + _UNIT + _AND_A_HALF):
-        q.min_minutes = minutes(m)
+    for words, is_maximum in ((_AT_MOST, True), (_AT_LEAST, False)):
+        while m := take(f"{_REVERSED}?{words}{_LENGTH}"):
+            if is_maximum != bool(m.group(1)):
+                q.max_minutes = minutes(m)
+            else:
+                q.min_minutes = minutes(m)
     # A bare "max 3" could be part of a title, so "max" needs a currency.
-    if m := (take(rf"\b(?:under|below|less than|cheaper than)\s+(?:rs\.?\s*|coins?\s*)?(\d+)(?:\s*{_CURRENCY})?\b")
-             or take(rf"\bmax\s+(?:rs\.?\s*)?(\d+)\s*{_CURRENCY}\b")):
-        q.max_price = int(m.group(1))
+    take(rf"{_REVERSED}{_CHEAPER}")  # "not under 200 coins": there is no minimum price to set
+    if m := (take(rf"{_REVERSED}(?:over|above|more than|more expensive than)\s+{_PRICE}\s*{_CURRENCY}\b")
+             or take(rf"\b{_CHEAPER}")
+             or take(rf"\bmax\s+{_PRICE}\s*{_CURRENCY}\b")):
+        q.max_price = int(m["price"])
     if take(r"\b(?:today|tonight)\b"):
         q.day_offset = 0
     elif take(r"\btomorrow\b"):
@@ -192,14 +211,14 @@ def parse(raw: str) -> Query:
 
     text = re.sub(r"\brom-?coms?\b", "romantic comedy", text)
     phrase = "|".join(re.escape(p) for p in sorted(_FILTERS, key=len, reverse=True))
-    negated = rf"\b{_NEGATION}\s+(?:(?:a|an|any|in|too|very|really|is)\s+)*"
 
     # "not hindi", "no horror or crime": the negation covers the whole list.
-    while m := take(rf"{negated}((?:{phrase})s?(?:\s*(?:,|or|and|nor)\s*(?:{phrase})s?)*)\b"):
+    listed = rf"((?:{phrase})s?(?:\s*(?:,|or|and|nor)\s*(?:{phrase})s?)*)\b"
+    while m := take(rf"\b(?:{_NEGATION}|{_SKIP})[\s-]+{_NEGATION_FILLER}{listed}"):
         for found in re.findall(rf"\b({phrase})s?\b", m.group(1)):
             kind, names = _FILTERS[found]
             (q.not_genres if kind == "genre" else q.not_languages).update(names)
-    take(rf"{negated}[a-z]+")  # "no ghosts": at least don't rank films with ghosts first
+    take(rf"\b{_NEGATION}\s+{_NEGATION_FILLER}[a-z]+")  # "no ghosts": at least don't rank films with ghosts first
 
     either_or = re.search(rf"\b(?:{phrase})s? or (?:{phrase})s?\b", text)
     wanted = []

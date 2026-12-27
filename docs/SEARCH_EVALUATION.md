@@ -67,11 +67,23 @@ The multilingual model did not fix Hinglish either.
 
 ## Known gaps
 
-Found in the fresh queries and left unfixed, because tuning on them would make them useless as a test.
+The fresh queries exposed two faults, now fixed: limits read backwards ("nothing longer than 100
+minutes" meant *at least* 100) and missed ways of saying no ("sick of", "skip the hindi ones").
 
-- "nothing longer than 100 minutes" is read as a *minimum* of 100 minutes, the opposite of what was asked.
-- Some ways of saying no are missed: "sick of", "minus", "skip the hindi ones".
-- "south indian languages" and "over two and a half hours" are not understood.
+| After that fix, nDCG@10 | dev | test | fresh | negation (19) |
+|---|---|---|---|---|
+| Keywords only | 0.74 | 0.73 | 0.58 | 1.00 |
+| With embeddings | 0.88 | 0.86 | 0.76 | 1.00 |
+
+**Don't quote these fresh and negation scores as results.** The fix was written with those queries in
+view. On 24 newly written phrasings of limits and negation, the parser understood 16. Three of the
+misses were then fixed too. For an unbiased overall score, use the 0.66 above until there is a new
+fresh set.
+
+Still not handled:
+
+- "2 hours max", "must not exceed 2 hours", "hold the drama", "never horror", "skip the sad drama".
+- "south indian languages".
 - Hinglish is still weak.
 - "star wars" matches films containing the word "war".
 
