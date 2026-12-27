@@ -78,6 +78,7 @@ INSTALLED_APPS = [
     "accounts",
     "catalog",
     "bookings",
+    "assistant",
 ]
 
 MIDDLEWARE = [
@@ -216,6 +217,12 @@ CHECK_IN_OPENS_MINUTES = 60  # how long before showtime tickets can be checked i
 # Search by meaning. Needs `manage.py embed_movies` once; until then search uses keywords only.
 SEARCH_EMBEDDINGS = env_bool("SEARCH_EMBEDDINGS", True)
 EMBEDDING_CACHE_DIR = env("EMBEDDING_CACHE_DIR") or BASE_DIR / ".models"
+
+# Booking assistant. Off until a provider is chosen; see assistant/providers.py.
+ASSISTANT_PROVIDER = env("ASSISTANT_PROVIDER", "")
+ASSISTANT_MODEL = env("ASSISTANT_MODEL") or "qwen3.5:4b"
+ASSISTANT_OLLAMA_URL = env("ASSISTANT_OLLAMA_URL") or "http://127.0.0.1:11434"
+ASSISTANT_TIMEOUT_SECONDS = 50  # for one answer; nginx gives up after 60
 
 OTP_TTL_SECONDS = 10 * 60
 OTP_MAX_ATTEMPTS = 5

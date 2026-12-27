@@ -12,6 +12,7 @@ holds, a coin wallet with an auditable ledger, and natural-language movie search
 - **Holds expire by themselves.** Expired seats are reclaimed on the next request; no scheduler needed for correctness.
 - **Race conditions are tested** with real threads against PostgreSQL (20 users, 1 seat, 1 winner).
 - **Smart search** ("funny tamil movie under 2 hours"): filters, typo correction, keywords and local embeddings, scored on [209 labelled queries](docs/SEARCH_EVALUATION.md). No external AI service.
+- **Booking assistant** (optional): "2 seats for a sci-fi movie tomorrow evening under 400 coins". A language model finds the show and holds the seats; it has no way to pay. Scored on [54 test conversations](docs/ASSISTANT_EVALUATION.md).
 - **Abuse limits.** Capped unpaid seat holds, per-account sign-in attempts, and tickets that admit once.
 - Email-code sign-up, rate limiting, CSRF-protected sessions, request IDs, health check, OpenAPI docs.
 
@@ -43,6 +44,18 @@ Demo logins: `demo / Demo@12345` and `admin / Admin@12345`. In development, emai
 (including sign-up codes) are printed in the backend terminal.
 
 API docs: http://localhost:8000/api/v1/docs
+
+### Booking assistant
+
+Off by default. It runs on a free model on your own machine, using [Ollama](https://ollama.com):
+
+```bash
+ollama pull qwen3.5:4b                                      # 3.3 GB
+ASSISTANT_PROVIDER=ollama docker compose up --build         # with Docker
+ASSISTANT_PROVIDER=ollama python manage.py runserver        # without
+```
+
+Then sign in and open "Assistant".
 
 ## Deploy
 

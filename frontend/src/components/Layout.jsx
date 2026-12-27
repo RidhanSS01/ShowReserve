@@ -30,6 +30,7 @@ export default function Layout() {
           <NavLink to="/" end className={link}>Movies</NavLink>
           {user ? (
             <>
+              {user.has_assistant && <NavLink to="/assistant" className={link}>Assistant</NavLink>}
               <NavLink to="/bookings" className={link}>My bookings</NavLink>
               <NavLink to="/wallet" className={link}>{user.balance.toLocaleString()} coins</NavLink>
               {user.is_admin && <NavLink to="/admin" className={link}>Admin</NavLink>}

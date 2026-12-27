@@ -206,7 +206,8 @@ def parse(raw: str) -> Query:
         q.day_offset = 1
 
     # "for my kids" is a request for a kind of film; "kids who form a band" is a plot.
-    if take(r"\b(?:for|with) (?:my |our |the |small |young |little )*(?:kids?|child|children|sons?|daughters?)\b"):
+    if take(r"\b(?:for|with) (?:my |our |the |small |young |little )*(?:kids?|child|children|sons?|daughters?)\b"
+            r"|^\s*(?:kids?|children)\s*$"):
         q.genres.append({"Family", "Animation"})
 
     text = re.sub(r"\brom-?coms?\b", "romantic comedy", text)

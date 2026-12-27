@@ -18,4 +18,5 @@ RUN useradd --system --create-home app
 USER app
 
 EXPOSE 8000
-CMD ["gunicorn", "showreserve.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "3", "--access-logfile", "-"]
+# Threads, so that a slow assistant answer holds up one thread and not a whole worker.
+CMD ["gunicorn", "showreserve.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "3", "--threads", "8", "--access-logfile", "-"]

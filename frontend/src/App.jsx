@@ -4,6 +4,7 @@ import { useAuth } from "./auth.jsx";
 import Layout from "./components/Layout.jsx";
 import { Spinner } from "./components/ui.jsx";
 import Admin from "./pages/Admin.jsx";
+import Assistant from "./pages/Assistant.jsx";
 import Bookings from "./pages/Bookings.jsx";
 import Movie from "./pages/Movie.jsx";
 import Movies from "./pages/Movies.jsx";
@@ -32,6 +33,7 @@ export default function App() {
         <Route path="signin" element={<SignIn />} />
         <Route path="signup" element={<SignUp />} />
         <Route path="shows/:showId" element={<RequireUser><Seats /></RequireUser>} />
+        <Route path="assistant" element={<RequireUser><Assistant /></RequireUser>} />
         <Route path="bookings" element={<RequireUser><Bookings /></RequireUser>} />
         <Route path="wallet" element={<RequireUser><Wallet /></RequireUser>} />
         <Route path="admin" element={<RequireUser admin><Admin /></RequireUser>} />

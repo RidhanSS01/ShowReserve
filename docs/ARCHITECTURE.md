@@ -11,6 +11,7 @@ Browser (React) ──/api/v1──▶ nginx ──▶ Django + ninja ──▶ 
 | `accounts` | users, sign-up codes, wallet and ledger |
 | `catalog` | movies, screens, shows, search |
 | `bookings` | seats, holds, bookings, tickets |
+| `assistant` | booking assistant: tools, model adapters, evaluation |
 
 Views stay thin; business rules live in each app's `services.py` (and `wallet.py`).
 
@@ -79,6 +80,19 @@ meaning and keywords. Scores for each step are in [SEARCH_EVALUATION.md](SEARCH_
 - Saving a movie re-embeds it. After changing the model or a bulk import, run `embed_movies`.
 - `db/Dockerfile` adds pgvector to the Alpine image. The ready-made Debian image sorts text
   differently, which can corrupt the indexes of an existing Alpine database.
+
+**Booking assistant.** The model understands the request; code does everything that must be exact.
+Scores are in [ASSISTANT_EVALUATION.md](ASSISTANT_EVALUATION.md).
+
+- It has four tools: find shows, hold seats, release the hold, read the account. None can pay or
+  cancel a booking, so no prompt can make it do that. The user comes from the session, not the model.
+- Dates, adjacent seats and the budget are handled in Python.
+- Rules the model tended to break are enforced in code (`TurnRules`). For example, after a refusal it
+  can't retry the same show without the budget; it has to ask the user first.
+- The page shows the hold from the database, whatever the model says.
+- Models are swappable: `assistant/providers.py` is the only file that knows about Ollama.
+- The conversation is kept in Redis for 30 minutes and never logged.
+- An answer takes seconds, so gunicorn runs threads: a slow answer holds up one thread, not a worker.
 
 ## Known limitations
 

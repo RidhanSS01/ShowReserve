@@ -1,5 +1,6 @@
 from datetime import datetime
 
+from django.conf import settings
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.validators import validate_email
 from ninja import Field, Schema
@@ -58,6 +59,11 @@ class UserOut(Schema):
     email: str
     balance: int
     is_admin: bool
+    has_assistant: bool = Field(description="Whether the booking assistant is switched on")
+
+    @staticmethod
+    def resolve_has_assistant(obj) -> bool:
+        return bool(settings.ASSISTANT_PROVIDER)
 
     @staticmethod
     def resolve_is_admin(obj) -> bool:

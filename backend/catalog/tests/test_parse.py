@@ -21,6 +21,7 @@ def fields(raw):
     ("comedy or thriller", {"genres": [{"Comedy", "Thriller"}]}),
     ("science fiction", {"genres": [{"Sci-Fi"}]}),
     ("something for my kids", {"genres": [{"Family", "Animation"}]}),
+    ("kids", {"genres": [{"Family", "Animation"}]}),
     ("kids who form a band", {}),  # a plot, not a request
     ("i love sci-fi", {"genres": [{"Sci-Fi"}]}),  # not romance
     ("a love story", {"genres": [{"Romance"}]}),

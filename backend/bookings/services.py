@@ -98,7 +98,8 @@ def active_hold_for(user):
     )
 
 
-def hold_seats(user, show_id: int, seat_ids: list[UUID | str]) -> SeatHold:
+def hold_seats(user, show_id: int, seat_ids: list[UUID | str], *, replace: bool = False) -> SeatHold:
+    """Hold seats. `replace` swaps the user's open hold for the new one; if that fails, they keep the old one."""
     seat_ids = list(dict.fromkeys(seat_ids))  # de-duplicate, keep order
     if not seat_ids:
         raise DomainError("Select at least one seat.", status=422)
@@ -116,7 +117,7 @@ def hold_seats(user, show_id: int, seat_ids: list[UUID | str]) -> SeatHold:
     with transaction.atomic():
         existing = SeatHold.objects.select_for_update().filter(user=user).first()
         if existing is not None:
-            if existing.expires_at > now:
+            if existing.expires_at > now and not replace:
                 raise Conflict(
                     "You already have a pending booking. Complete or cancel it first.", code="hold_exists"
                 )

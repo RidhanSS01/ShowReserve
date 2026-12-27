@@ -14,6 +14,11 @@ x-api: &api
     COOKIE_SECURE: "false"
     # Without SMTP credentials, emails show up in `docker compose logs api`.
     EMAIL_BACKEND: django.core.mail.backends.console.EmailBackend
+    # Booking assistant, off by default. For free local models: ASSISTANT_PROVIDER=ollama docker compose up
+    ASSISTANT_PROVIDER: ${ASSISTANT_PROVIDER:-}
+    ASSISTANT_MODEL: ${ASSISTANT_MODEL:-}
+    ASSISTANT_OLLAMA_URL: http://host.docker.internal:11434  # Ollama running on your machine
+  extra_hosts: ["host.docker.internal:host-gateway"]
   depends_on:
     db: { condition: service_healthy }
     redis: { condition: service_started }
@@ -36,7 +41,7 @@ services:
 
   api:
     <<: *api
-    command: sh -c "python manage.py migrate --noinput && python manage.py seed_demo --force && python manage.py embed_movies && gunicorn showreserve.wsgi:application -b 0.0.0.0:8000 -w 3 --access-logfile -"
+    command: sh -c "python manage.py migrate --noinput && python manage.py seed_demo --force && python manage.py embed_movies && gunicorn showreserve.wsgi:application -b 0.0.0.0:8000 -w 3 --threads 8 --access-logfile -"
 
   hold-reaper:
     <<: *api
