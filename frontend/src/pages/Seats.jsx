@@ -135,7 +135,7 @@ export default function Seats() {
   };
 
   const reserve = () => run(async () => {
-    setHold(withDeadline(await api.post("/holds", { show_id: Number(showId), seat_ids: selected })));
+    setHold(withDeadline(await api.postOnce("/holds", { show_id: Number(showId), seat_ids: selected })));
   });
   const release = (id) => run(async () => {
     await api.del(`/holds/${id}`);
@@ -144,7 +144,7 @@ export default function Seats() {
     reload();
   });
   const pay = () => run(async () => {
-    const booking = await api.post(`/holds/${hold.id}/confirm`);
+    const booking = await api.postOnce(`/holds/${hold.id}/confirm`);
     await refresh();
     toast("Booking confirmed!", "success");
     navigate(`/tickets/${booking.id}`);

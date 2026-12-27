@@ -8,7 +8,7 @@ holds, a coin wallet with an auditable ledger, and natural-language movie search
 ## Highlights
 
 - **No double booking.** Seats are claimed with a single conditional `UPDATE`, backed by a partial unique index.
-- **Safe payments.** The wallet cannot go negative, confirming is idempotent, and `balance == sum(ledger)`.
+- **Safe payments.** The wallet cannot go negative, retries are safe (`Idempotency-Key`), and `balance == sum(ledger)`.
 - **Holds expire by themselves.** Expired seats are reclaimed on the next request; no scheduler needed for correctness.
 - **Race conditions are tested** with real threads against PostgreSQL (20 users, 1 seat, 1 winner).
 - **Smart search** ("funny tamil movie under 2 hours"): filters, typo correction, keywords and local embeddings, scored on [209 labelled queries](docs/SEARCH_EVALUATION.md). No external AI service.

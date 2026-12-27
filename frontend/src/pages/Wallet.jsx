@@ -16,7 +16,7 @@ export default function Wallet() {
   const topUp = async () => {
     setBusy(true);
     try {
-      await api.post("/wallet/top-up");
+      await api.postOnce("/wallet/top-up");
       await refresh();
       state.reload();
       toast("Wallet topped up.", "success");

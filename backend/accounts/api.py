@@ -15,6 +15,7 @@ from ninja.pagination import paginate
 from ninja.security import django_auth
 from ninja.utils import check_csrf
 
+from showreserve import idempotency
 from showreserve.errors import Forbidden, InvalidCredentials, TooManyRequests
 from showreserve.schemas import Page
 from showreserve.throttles import per_ip, per_user
@@ -92,9 +93,9 @@ def me(request):
 
 
 @wallet_router.post("/top-up", response=BalanceOut, throttle=per_user("topup", "5/m"))
-def top_up(request):
+def top_up(request, key: idempotency.KeyHeader = None):
     """Refill the wallet to the default amount (once every 10 minutes)."""
-    return {"balance": wallet.top_up(request.user)}
+    return idempotency.run(request, key, BalanceOut, lambda: {"balance": wallet.top_up(request.user)})
 
 
 @wallet_router.get("/transactions", response=list[WalletTransactionOut])

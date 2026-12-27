@@ -40,7 +40,7 @@ services:
 
   hold-reaper:
     <<: *api
-    command: sh -c "sleep 15; while true; do python manage.py release_expired_holds; sleep 60; done"
+    command: sh -c "sleep 15; while true; do python manage.py release_expired_holds; python manage.py delete_old_idempotency_keys; sleep 60; done"
 
   web:
     build: ./frontend

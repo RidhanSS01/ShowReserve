@@ -4,10 +4,13 @@ All state changes are POST or DELETE, so CSRF protection covers every one.
 Ownership is part of each lookup: another user's id behaves like a missing id.
 """
 
+from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 from ninja import Router, Status
 from ninja.pagination import paginate
 from ninja.security import django_auth
 
+from showreserve import idempotency
 from showreserve.errors import NotFound
 from showreserve.schemas import Page, TokenPath
 from showreserve.throttles import per_ip, per_user
@@ -26,10 +29,18 @@ def own_booking(request, booking_id: str) -> Booking:
     return booking
 
 
+def _with_time_left(hold: dict) -> dict:
+    left = parse_datetime(hold["expires_at"]) - timezone.now()
+    return hold | {"seconds_left": max(0.0, left.total_seconds())}
+
+
 @router.post("/holds", response={201: HoldOut}, throttle=per_user("hold", "10/m", "60/h"))
-def create_hold(request, payload: HoldIn):
+def create_hold(request, payload: HoldIn, key: idempotency.KeyHeader = None):
     """Reserve seats for a few minutes while you pay."""
-    return Status(201, services.hold_seats(request.user, payload.show_id, payload.seat_ids))
+    return idempotency.run(
+        request, key, HoldOut, lambda: services.hold_seats(request.user, payload.show_id, payload.seat_ids),
+        status=201, refresh=_with_time_left,
+    )
 
 
 @router.get("/holds/current", response=CurrentHoldOut)
@@ -44,9 +55,9 @@ def release_hold(request, hold_id: TokenPath):
 
 
 @router.post("/holds/{hold_id}/confirm", response=BookingOut, throttle=per_user("confirm", "20/m"))
-def confirm_hold(request, hold_id: TokenPath):
-    """Pay for a hold. Idempotent: repeating the call returns the same booking."""
-    return services.confirm_hold(request.user, hold_id)
+def confirm_hold(request, hold_id: TokenPath, key: idempotency.KeyHeader = None):
+    """Pay for a hold. Repeating the call returns the same booking, even without a key."""
+    return idempotency.run(request, key, BookingOut, lambda: services.confirm_hold(request.user, hold_id))
 
 
 @router.get("/bookings", response=list[BookingOut])

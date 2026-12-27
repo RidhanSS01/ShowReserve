@@ -42,7 +42,14 @@ takes all its seats in one ordered query. Sharing one order is what prevents dea
 **Django admin** is read-only for bookings, seats, shows and screens. Edits there would skip
 refunds, seat generation and overlap checks, so changes go through the services.
 
-**Idempotency.** `Booking.hold_id` is unique, so retrying a confirm returns the same booking.
+**Idempotency.** Hold, confirm and top-up accept an `Idempotency-Key` header. Repeating a request
+with the same key returns the first response instead of running it again.
+
+- The key is saved in the same transaction as the action, so a crash can't separate the two.
+- A duplicate sent at the same moment waits for the first, then gets the same answer.
+- Refusals aren't remembered: after "insufficient balance", top up and retry with the same key.
+- The same key on a different request is refused (422). Keys are per user and deleted after a day.
+- Confirm is safe even without a key, because `Booking.hold_id` is unique.
 
 **Abuse limits.** A user can hold seats for one show three times an hour without paying.
 Sign-in allows ten attempts per account per 15 minutes, on top of the per-IP limit. The
