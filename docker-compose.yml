@@ -1,0 +1,51 @@
+# Local production-like stack: `docker compose up --build`, then http://localhost:8080
+x-api: &api
+  build: ./backend
+  environment:
+    DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-local-demo-only-change-me-0123456789abcdef0123456789}
+    DATABASE_URL: postgresql://showreserve:showreserve@db:5432/showreserve
+    REDIS_URL: redis://redis:6379/0
+    ALLOWED_HOSTS: localhost,127.0.0.1
+    CSRF_TRUSTED_ORIGINS: http://localhost:8080
+    FRONTEND_URL: http://localhost:8080
+    TRUSTED_PROXY_COUNT: "1"
+    # Plain HTTP on localhost only. Remove these two for any real deployment.
+    SECURE_SSL_REDIRECT: "false"
+    COOKIE_SECURE: "false"
+    # Without SMTP credentials, emails show up in `docker compose logs api`.
+    EMAIL_BACKEND: django.core.mail.backends.console.EmailBackend
+  depends_on:
+    db: { condition: service_healthy }
+    redis: { condition: service_started }
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: showreserve
+      POSTGRES_PASSWORD: showreserve
+      POSTGRES_DB: showreserve
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U showreserve"]
+      interval: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+
+  api:
+    <<: *api
+    command: sh -c "python manage.py migrate --noinput && python manage.py seed_demo --force && gunicorn showreserve.wsgi:application -b 0.0.0.0:8000 -w 3 --access-logfile -"
+
+  hold-reaper:
+    <<: *api
+    command: sh -c "sleep 15; while true; do python manage.py release_expired_holds; sleep 60; done"
+
+  web:
+    build: ./frontend
+    ports: ["127.0.0.1:8080:80"]
+    depends_on: [api]
+
+volumes:
+  pgdata:
