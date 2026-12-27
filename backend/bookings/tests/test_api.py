@@ -16,6 +16,7 @@ def test_full_booking_journey(client, make_user, show, seat):
     hold = post(client, "/holds", {"show_id": show.pk, "seat_ids": [seat("A1")]})
     assert hold.status_code == 201, hold.json()
     assert hold.json()["total_price"] == 100
+    assert 290 < hold.json()["seconds_left"] <= 300
     assert client.get("/api/v1/holds/current").json()["hold"]["id"] == hold.json()["id"]
 
     booking = post(client, f"/holds/{hold.json()['id']}/confirm").json()
@@ -23,7 +24,7 @@ def test_full_booking_journey(client, make_user, show, seat):
     assert client.get("/api/v1/bookings").json()["items"][0]["id"] == booking["id"]
 
     assert post(client, f"/bookings/{booking['id']}/email").status_code == 200
-    assert booking["id"] in mail.outbox[0].body
+    assert f"/tickets/{booking['id']}" in mail.outbox[0].body  # must match the route in frontend/src/App.jsx
 
     ticket = client.get(f"/api/v1/tickets/{booking['id']}").json()
     assert ticket["status"] == "confirmed" and "username" not in ticket

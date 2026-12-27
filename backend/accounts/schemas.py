@@ -5,6 +5,8 @@ from django.core.validators import validate_email
 from ninja import Field, Schema
 from pydantic import field_validator
 
+from showreserve.schemas import Text
+
 USERNAME_PATTERN = r"^[A-Za-z0-9_]{3,20}$"
 
 
@@ -22,7 +24,7 @@ class MessageOut(Schema):
 
 
 class LoginIn(Schema):
-    identifier: str = Field(min_length=1, max_length=254, description="Username or email")
+    identifier: Text = Field(min_length=1, max_length=254, description="Username or email")
     password: str = Field(min_length=1, max_length=128)
 
 
@@ -33,7 +35,7 @@ class CodeRequestIn(Schema):
 
 
 class SignupIn(Schema):
-    full_name: str = Field(min_length=1, max_length=100)
+    full_name: Text = Field(min_length=1, max_length=100)
     username: str = Field(pattern=USERNAME_PATTERN)
     email: str
     password: str = Field(min_length=8, max_length=128)

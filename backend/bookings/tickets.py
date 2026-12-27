@@ -12,7 +12,7 @@ from .models import Booking
 
 
 def ticket_url(booking: Booking) -> str:
-    return f"{settings.FRONTEND_URL}/ticket/{booking.pk}"
+    return f"{settings.FRONTEND_URL}/tickets/{booking.pk}"
 
 
 def send_ticket(booking: Booking) -> None:

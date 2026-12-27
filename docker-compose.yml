@@ -20,7 +20,7 @@ x-api: &api
 
 services:
   db:
-    image: postgres:17-alpine
+    build: ./db  # PostgreSQL + pgvector
     environment:
       POSTGRES_USER: showreserve
       POSTGRES_PASSWORD: showreserve
@@ -36,7 +36,7 @@ services:
 
   api:
     <<: *api
-    command: sh -c "python manage.py migrate --noinput && python manage.py seed_demo --force && gunicorn showreserve.wsgi:application -b 0.0.0.0:8000 -w 3 --access-logfile -"
+    command: sh -c "python manage.py migrate --noinput && python manage.py seed_demo --force && python manage.py embed_movies && gunicorn showreserve.wsgi:application -b 0.0.0.0:8000 -w 3 --access-logfile -"
 
   hold-reaper:
     <<: *api

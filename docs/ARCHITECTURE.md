@@ -31,12 +31,25 @@ in primary-key order first to avoid deadlocks.
 *Alternative:* a Redis lock per seat. Faster under heavy load, but it adds a second source of truth.
 
 **Payments.** Debit is `UPDATE ... SET balance = balance - x WHERE balance >= x`. Booking,
-debit, ledger row and seat updates commit together. Lock order is always show → hold, so
-paying and cancelling a show can't deadlock.
+debit, ledger row and seat updates commit together. The hold's expiry is checked only after
+every lock is held, so waiting can't lead to paying for a hold that has lapsed.
 *Trade-off:* payments for the same show are serialised. The transaction is short; if it
 became a bottleneck, the show lock could be replaced by a shared lock.
 
+**Lock order.** Every flow locks show → hold → booking → seats (by primary key) → user, and
+takes all its seats in one ordered query. Sharing one order is what prevents deadlocks.
+
+**Django admin** is read-only for bookings, seats, shows and screens. Edits there would skip
+refunds, seat generation and overlap checks, so changes go through the services.
+
 **Idempotency.** `Booking.hold_id` is unique, so retrying a confirm returns the same booking.
+
+**Abuse limits.** A user can hold seats for one show three times an hour without paying.
+Sign-in allows ten attempts per account per 15 minutes, on top of the per-IP limit. The
+trade-off: someone who knows a username can lock that account out for 15 minutes.
+
+**Check-in.** Staff open the ticket from its QR code and check it in once, from an hour before
+the show until it ends. The customer can't cancel a used ticket.
 
 **Money** is integer coins. Never floats.
 
@@ -49,8 +62,16 @@ app. A mobile or third-party client would call for tokens.
 **Email** is sent inside the request. A queue (Celery or an outbox table) is the next step
 if latency matters.
 
-**Search** is filters plus TF-IDF computed per request. Fine for hundreds of movies; a larger
-catalog would need PostgreSQL full-text search or embeddings.
+**Search** applies strict filters (language, genre, runtime, price, day), then orders what is left by
+meaning and keywords. Scores for each step are in [SEARCH_EVALUATION.md](SEARCH_EVALUATION.md).
+
+- The embedding model runs inside each web worker: no outside service, but about 420 MB of memory each.
+- If the model is missing or fails, search falls back to filters and keywords.
+- Vectors are compared one by one, with no vector index. That is exact and fine for hundreds of
+  movies; many thousands would need one, plus PostgreSQL full-text search in place of TF-IDF.
+- Saving a movie re-embeds it. After changing the model or a bulk import, run `embed_movies`.
+- `db/Dockerfile` adds pgvector to the Alpine image. The ready-made Debian image sorts text
+  differently, which can corrupt the indexes of an existing Alpine database.
 
 ## Known limitations
 

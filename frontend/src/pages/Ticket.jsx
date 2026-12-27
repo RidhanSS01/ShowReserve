@@ -14,6 +14,7 @@ export default function Ticket() {
   const { user } = useAuth();
   const toast = useToast();
   const [sending, setSending] = useState(false);
+  const [checking, setChecking] = useState(false);
   const state = useLoad(() => api.get(`/tickets/${encodeURIComponent(bookingId)}`), [bookingId]);
 
   const email = async () => {
@@ -27,6 +28,19 @@ export default function Ticket() {
     }
   };
 
+  const checkIn = async () => {
+    setChecking(true);
+    try {
+      await api.post(`/admin/bookings/${encodeURIComponent(bookingId)}/check-in`);
+      toast("Checked in. Let them through.", "success");
+    } catch (e) {
+      toast(e.message);
+    } finally {
+      state.reload();
+      setChecking(false);
+    }
+  };
+
   return (
     <Loaded state={state}>
       {(ticket) => (
@@ -36,6 +50,14 @@ export default function Ticket() {
           <p className="mb-4 text-lg">Seats <b>{ticket.seat_labels}</b></p>
           {ticket.status === "confirmed" ? (
             <>
+              {ticket.checked_in_at && (
+                <p className="mb-4 font-semibold text-amber-600">
+                  Already used: checked in {formatDateTime(ticket.checked_in_at)}.
+                </p>
+              )}
+              {user?.is_admin && !ticket.checked_in_at && (
+                <button className="btn mb-4 w-full" disabled={checking} onClick={checkIn}>Check in</button>
+              )}
               <div className="mx-auto mb-4 w-max rounded-lg bg-white p-3">
                 <QRCodeSVG value={window.location.href} size={180} />
               </div>

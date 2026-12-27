@@ -12,6 +12,7 @@ from catalog import services
 from catalog.models import Screen
 from catalog.schemas import MovieIn, MovieOut, ScreenIn, ScreenOut, ShowIn, ShowOut
 from showreserve.errors import Forbidden
+from showreserve.schemas import TokenPath
 
 
 class AdminSession(SessionAuth):
@@ -112,5 +113,11 @@ def show_bookings(request, show_id: int):
 
 
 @router.post("/bookings/{booking_id}/cancel", response=BookingOut)
-def cancel_booking(request, booking_id: str):
+def cancel_booking(request, booking_id: TokenPath):
     return booking_services.cancel_booking(booking_id, refund_percent=100, enforce_cutoff=False)
+
+
+@router.post("/bookings/{booking_id}/check-in", response=BookingOut)
+def check_in(request, booking_id: TokenPath):
+    """Admit a ticket holder. A second scan of the same ticket is refused."""
+    return booking_services.check_in(booking_id)

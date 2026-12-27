@@ -101,6 +101,7 @@ class Booking(models.Model):
     seat_labels = models.CharField(max_length=255)
     created_at = models.DateTimeField(auto_now_add=True)
     cancelled_at = models.DateTimeField(null=True, blank=True)
+    checked_in_at = models.DateTimeField(null=True, blank=True)  # set once, when staff admit the holder
 
     class Meta:
         ordering = ["-created_at"]

@@ -15,12 +15,16 @@ const TYPE_STYLE = {
 };
 const MAX_SEATS = 10;
 
-function useCountdown(until, onExpire) {
+/** Turn the server's remaining time into a local deadline, so a wrong device clock doesn't matter. */
+const withDeadline = (hold) => hold && { ...hold, deadline: Date.now() + hold.seconds_left * 1000 };
+
+function useCountdown(deadline, onExpire) {
   const [left, setLeft] = useState(null);
   useEffect(() => {
-    if (!until) return undefined;
+    if (!deadline) return undefined;
     const tick = () => {
-      const seconds = Math.max(0, Math.round((new Date(until) - Date.now()) / 1000));
+      // Round up: reaching 0 early would reload a hold the server still considers active.
+      const seconds = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
       setLeft(seconds);
       if (seconds === 0) {
         clearInterval(timer);
@@ -30,7 +34,7 @@ function useCountdown(until, onExpire) {
     const timer = setInterval(tick, 1000);
     tick();
     return () => clearInterval(timer);
-  }, [until, onExpire]);
+  }, [deadline, onExpire]);
   return left === null ? "" : `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
 }
 
@@ -86,7 +90,7 @@ export default function Seats() {
       api.get(`/shows/${showId}`),
       api.get(`/shows/${showId}/seats`),
       api.get("/holds/current"),
-    ]).then(([show, seats, current]) => ({ show, seats, pending: current.hold })),
+    ]).then(([show, seats, current]) => ({ show, seats, pending: withDeadline(current.hold) })),
     [showId],
   );
   const { reload } = state;
@@ -103,7 +107,7 @@ export default function Seats() {
     setSelected([]);
     reload();
   }, [reload, toast]);
-  const countdown = useCountdown(hold?.expires_at, expired);
+  const countdown = useCountdown(hold?.deadline, expired);
 
   const toggle = (id) =>
     setSelected((list) => {
@@ -131,7 +135,7 @@ export default function Seats() {
   };
 
   const reserve = () => run(async () => {
-    setHold(await api.post("/holds", { show_id: Number(showId), seat_ids: selected }));
+    setHold(withDeadline(await api.post("/holds", { show_id: Number(showId), seat_ids: selected })));
   });
   const release = (id) => run(async () => {
     await api.del(`/holds/${id}`);

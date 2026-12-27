@@ -36,13 +36,14 @@ export default function Bookings() {
                   <p className="font-semibold">{b.movie_title}</p>
                   <p className="muted">
                     {formatDateTime(b.show_time)} · seats {b.seat_labels} · {coins(b.total_amount)}
+                    {b.checked_in_at && " · checked in"}
                     {b.status === "cancelled" && ` · cancelled, ${coins(b.refund_amount)} refunded`}
                   </p>
                 </div>
                 {b.status === "confirmed" && (
                   <>
                     <Link className="btn btn-ghost" to={`/tickets/${b.id}`}>Ticket</Link>
-                    {new Date(b.show_time) - Date.now() > 20 * 60 * 1000 && (
+                    {!b.checked_in_at && new Date(b.show_time) - Date.now() > 20 * 60 * 1000 && (
                       <button className="btn btn-danger" onClick={() => cancel(b)}>Cancel</button>
                     )}
                   </>
