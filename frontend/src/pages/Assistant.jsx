@@ -16,7 +16,7 @@ const EXAMPLES = [
 
 const Bubble = ({ role, children }) => (
   <li className={`max-w-[85%] rounded-2xl px-4 pt-2.5 pb-2 text-lg leading-snug whitespace-pre-wrap ${
-    role === "user" ? "self-end rounded-br-sm bg-curtain text-white" : "self-start rounded-bl-sm bg-panel ring-1 ring-line"}`}>
+    role === "user" ? "self-end rounded-br-sm bg-[#d8efe5]" : "self-start rounded-bl-sm bg-panel ring-1 ring-line"}`}>
     <span className="sr-only">{role === "user" ? "You: " : "Assistant: "}</span>
     {children}
   </li>

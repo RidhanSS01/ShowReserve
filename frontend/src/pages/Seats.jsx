@@ -10,9 +10,9 @@ import { useToast } from "../toast.jsx";
 import { useLoad } from "../useLoad.js";
 
 const TYPE_STYLE = {
-  standard: "bg-[#8fb8a8] text-[#0b211b]",
-  premium: "bg-[#8ec5f2] text-[#0a2036]",
-  vip: "bg-[#ff9d8c] text-[#3a0d05]",
+  standard: "bg-[#d8efe5] text-[#0b3b2c] ring-1 ring-inset ring-[#5f9c86]",
+  premium: "bg-[#dbebfd] text-[#0a2c4d] ring-1 ring-inset ring-[#5a93c9]",
+  vip: "bg-[#ffe2dc] text-[#5a1a0e] ring-1 ring-inset ring-[#dd7560]",
 };
 const TYPE_NAME = { standard: "Standard", premium: "Premium", vip: "VIP" };
 const MAX_SEATS = 10;
@@ -45,10 +45,10 @@ function Screen({ film }) {
   const { bg } = inksOf(film);
   return (
     <div aria-hidden="true" className="relative mx-auto mb-10 w-[min(36rem,88%)]">
-      <div className="lights-down relative h-24 overflow-hidden rounded-t-lg sm:h-32" style={{ background: bg, transform: "perspective(420px) rotateX(-24deg)", boxShadow: `0 0 70px 6px ${bg}` }}>
+      <div className="lights-down relative h-24 overflow-hidden rounded-t-lg sm:h-32" style={{ background: bg, transform: "perspective(420px) rotateX(-24deg)", boxShadow: `0 12px 50px 4px ${bg}` }}>
         {!film.poster_url && <Scene film={film} box="0 112 200 186" className="absolute inset-0 size-full" />}
       </div>
-      <div className="lights-down pointer-events-none absolute inset-x-[-9%] top-full h-40 opacity-35"
+      <div className="lights-down pointer-events-none absolute inset-x-[-9%] top-full h-40 opacity-30"
         style={{ background: `linear-gradient(${bg}, transparent)`, clipPath: "polygon(9% 0, 91% 0, 100% 100%, 0 100%)" }} />
     </div>
   );
@@ -64,7 +64,7 @@ function SeatMap({ film, seats, selected, onToggle }) {
   const units = columns + 1 - aisles.size / 2;
   const typeOf = (rowSeats) => rowSeats.find((s) => s.type !== "disabled")?.type;
   return (
-    <div className="overflow-hidden rounded-2xl bg-night pt-6 pb-6 text-[#dbe8e1]">
+    <div className="overflow-hidden rounded-2xl bg-panel pt-6 pb-6 ring-1 ring-line">
       <Screen film={film} />
       <div className="relative overflow-x-auto px-1.5 pt-1">
         <div className="mx-auto flex w-max flex-col gap-1.5"
@@ -79,7 +79,7 @@ function SeatMap({ film, seats, selected, onToggle }) {
                   </p>
                 )}
                 <div className="flex items-center gap-1">
-                  <span className="grid place-items-center text-sm text-[#8ca69b]" style={{ width: "var(--seat)" }}>{row}</span>
+                  <span className="soft grid place-items-center text-sm" style={{ width: "var(--seat)" }}>{row}</span>
                   {rowSeats.map((seat) => {
                     if (seat.type === "disabled") return <span key={seat.id} style={{ width: `calc(var(--seat) * ${aisles.has(seat.col) ? 0.5 : 1})` }} />;
                     const taken = seat.status !== "available", picked = selected.includes(seat.id);
@@ -87,8 +87,8 @@ function SeatMap({ film, seats, selected, onToggle }) {
                       <button key={seat.id} disabled={taken} onClick={() => onToggle(seat.id)} aria-pressed={picked}
                         aria-label={`${seat.label}, ${TYPE_NAME[seat.type]}, ${taken ? "taken" : coins(seat.price)}`}
                         title={taken ? `${seat.label}, taken` : `${seat.label}, ${coins(seat.price)}`}
-                        className={`seat ${taken ? "bg-[#1b2d27] text-transparent"
-                          : picked ? "-translate-y-0.5 bg-marigold text-[#1d1700] ring-2 ring-white" : TYPE_STYLE[seat.type]}`}>
+                        className={`seat ${taken ? "bg-[#cfd6d3] text-transparent"
+                          : picked ? "-translate-y-0.5 bg-marigold text-[#1d1700] ring-2 ring-[#7a5200]" : TYPE_STYLE[seat.type]}`}>
                         {seat.col}
                       </button>
                     );
@@ -100,7 +100,7 @@ function SeatMap({ film, seats, selected, onToggle }) {
         </div>
       </div>
       <ul className="mt-6 flex justify-center gap-6 text-sm">
-        {[["bg-marigold", "Your pick"], ["bg-[#1b2d27]", "Taken"]].map(([color, text]) => (
+        {[["bg-marigold", "Your pick"], ["bg-[#cfd6d3]", "Taken"]].map(([color, text]) => (
           <li key={text} className="flex items-center gap-2"><span className={`seat ${color} [--seat:1rem]`} />{text}</li>
         ))}
       </ul>

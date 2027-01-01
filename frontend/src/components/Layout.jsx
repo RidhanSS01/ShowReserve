@@ -6,7 +6,7 @@ import { Coin } from "./ui.jsx";
 
 const link = ({ isActive }) =>
   `inline-flex min-h-11 items-center gap-1.5 border-b-3 px-1 pt-1 font-medium whitespace-nowrap ${
-    isActive ? "border-marigold" : "border-transparent text-white/80 hover:text-white"}`;
+    isActive ? "border-marigold" : "border-transparent text-soft hover:text-ink"}`;
 
 export default function Layout() {
   const { user, signOut } = useAuth();
@@ -24,11 +24,11 @@ export default function Layout() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="bg-curtain text-white">
+      <header className="border-b border-line bg-panel">
         <nav className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-5 px-4 pt-2 sm:px-6">
-          <Link to="/" className="title mr-auto flex min-h-11 items-center text-xl">Show<span className="text-marigold">Reserve</span></Link>
+          <Link to="/" className="title mr-auto flex min-h-11 items-center text-xl">Show<span className="text-[#a56a00]">Reserve</span></Link>
           {user ? (
-            <button className="min-h-11 pt-0.5 text-white/80 hover:text-white sm:order-last" onClick={leave}>Sign out</button>
+            <button className="soft min-h-11 pt-0.5 hover:text-ink sm:order-last" onClick={leave}>Sign out</button>
           ) : (
             <>
               <NavLink to="/signin" className={link}>Sign in</NavLink>
@@ -45,7 +45,6 @@ export default function Layout() {
             </div>
           )}
         </nav>
-        <div className="h-2" />
       </header>
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-16 sm:px-6"><Outlet /></main>
       <footer className="soft border-t border-line px-4 py-6 text-center text-sm">

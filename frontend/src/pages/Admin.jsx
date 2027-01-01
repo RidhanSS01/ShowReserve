@@ -196,7 +196,7 @@ export default function Admin() {
         <div className="flex gap-2">
           {TABS.map(([key, name]) => (
             <button key={key} aria-pressed={tab === key} onClick={() => setTab(key)}
-              className={`btn btn-small ${tab === key ? "!bg-ink !text-ground" : "btn-quiet"}`}>{name}</button>
+              className={`btn btn-small ${tab === key ? "" : "btn-quiet"}`}>{name}</button>
           ))}
         </div>
       )}>Admin</PageTitle>

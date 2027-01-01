@@ -22,7 +22,7 @@ function NextUp({ show }) {
           <p className="mb-3 text-lg font-semibold">Next up: {formatDay(show.starts_at).toLowerCase()}, {formatTime(show.starts_at)}</p>
           <h1 className="title mb-4 text-[clamp(2.1rem,8vw,5.2rem)]">{film.title}</h1>
           <p className="mb-6 hidden max-w-lg text-lg sm:block">{film.description}</p>
-          <Link to={`/shows/${show.id}`} className="btn bg-[#0b1512] text-white hover:bg-black">
+          <Link to={`/shows/${show.id}`} className="btn text-white hover:opacity-90" style={{ background: inks.text }}>
             <span>Pick seats<span className="hidden sm:inline">, from {coins(show.base_price)}</span></span>
           </Link>
         </div>

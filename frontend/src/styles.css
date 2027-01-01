@@ -1,29 +1,16 @@
 @import "tailwindcss";
 @import "@fontsource-variable/anek-latin/standard.css";
 
-/* Curtain green and marigold. Film posters bring all other colour. */
+/* One light theme: white and pale mint, marigold for actions. Film posters bring the colour. */
 :root {
-  color-scheme: light dark;
-  --ground: #e9f0ec;
+  color-scheme: light;
+  --ground: #f6f9f7;
   --panel: #ffffff;
   --ink: #10231f;
   --soft: #4d635c;
-  --line: #c6d4cd;
-  --curtain: #0d3b34;
+  --line: #dbe5e0;
   --danger: #b3261e;
   --good: #1c7a4a;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --ground: #0a1815;
-    --panel: #12271f;
-    --ink: #e8f1ec;
-    --soft: #9db3aa;
-    --line: #27433a;
-    --curtain: #0d2f29;
-    --danger: #ff8a7a;
-    --good: #6fd39b;
-  }
 }
 
 @theme inline {
@@ -33,11 +20,9 @@
   --color-ink: var(--ink);
   --color-soft: var(--soft);
   --color-line: var(--line);
-  --color-curtain: var(--curtain);
   --color-danger: var(--danger);
   --color-good: var(--good);
   --color-marigold: #f7b500;
-  --color-night: #071310;
 }
 
 @layer base {

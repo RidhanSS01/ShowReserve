@@ -136,14 +136,14 @@ function Burst({ i }) {
 // Earlier entries win, so a romantic drama gets the romance scene. Inks: a, b, c, then the title.
 const ink = (bg, a, b, c, text) => ({ bg, a, b, c, text });
 const SCENES = [
-  [["Sci-Fi", "Fantasy"], Orbit, ink("#1d3178", "#ff6b3d", "#ffd7a1", "#d93f2b", "#fff4df"), ink("#0b4a5a", "#ffc02e", "#f8ead0", "#f0862c", "#fff4df")],
-  [["Horror"], Well, ink("#123027", "#2f6b52", "#f2ee6a", "#0b1f19", "#f2ee6a"), ink("#3b1220", "#8a2a3a", "#ffd9a0", "#1f0810", "#ffd9a0")],
-  [["Family", "Adventure", "Animation"], Kites, ink("#79c5ee", "#e23a2e", "#ffcf2b", "#1f7d50", "#12306b"), ink("#ffd25e", "#1c56a8", "#f2542d", "#2f8f6a", "#4a1408")],
-  [["Romance", "Musical"], Signals, ink("#0e6a72", "#ffb8c4", "#ff5a5f", "#4fb0b0", "#fff0e6"), ink("#b3264a", "#ffd166", "#ffe9ef", "#d85a78", "#fff0e6")],
-  [["Comedy"], Tumbler, ink("#f7a823", "#b2431a", "#fff1cf", "#7c2a10", "#6b1f0a"), ink("#ef6f5e", "#8c2f1b", "#fff1cf", "#5b1a10", "#3b0f06")],
-  [["Action", "Sports"], Burst, ink("#ffc914", "#e0302a", "#fff3d0", "#1b1b1b", "#1b1b1b"), ink("#1c69a5", "#ffd21f", "#fff3d0", "#12263f", "#fff3d0")],
-  [["Mystery", "Crime", "Thriller"], NightTrain, ink("#44183a", "#e4572e", "#f5dfa6", "#1f0a1b", "#f5dfa6"), ink("#17324d", "#c8453b", "#f5dfa6", "#0a1826", "#f5dfa6")],
-  [["Drama", "Historical", "Documentary"], Projector, ink("#9c2114", "#f4a340", "#b93522", "#2b0c08", "#fff0d0"), ink("#2f4a37", "#e9b44c", "#4c6e4f", "#16241a", "#fff0d0")],
+  [["Sci-Fi", "Fantasy"], Orbit, ink("#c3e4ff", "#ff6b3d", "#3556c9", "#d93f2b", "#132a6b"), ink("#ded6ff", "#ff8a3d", "#4a2fa8", "#e2601f", "#2a1670")],
+  [["Horror"], Well, ink("#dcf29a", "#4f8f3a", "#f9ff9a", "#97c765", "#173316"), ink("#ffd0c2", "#9a2f46", "#ffe3a0", "#e4776a", "#4a0f1f")],
+  [["Family", "Adventure", "Animation"], Kites, ink("#a9dcf7", "#e23a2e", "#ffcf2b", "#2f9e66", "#12306b"), ink("#ffdc75", "#1c56a8", "#f2542d", "#3aa57a", "#4a1408")],
+  [["Romance", "Musical"], Signals, ink("#c9efec", "#e8486a", "#147a84", "#86cdc9", "#0c3f45"), ink("#ffdbe3", "#d97400", "#b3264a", "#f2a7b8", "#6e0f2a")],
+  [["Comedy"], Tumbler, ink("#ffc14d", "#b2431a", "#fff1cf", "#7c2a10", "#5c1a08"), ink("#ff9d8a", "#8c2f1b", "#fff1cf", "#6e2114", "#3b0f06")],
+  [["Action", "Sports"], Burst, ink("#ffd43d", "#e0302a", "#fff3d0", "#1b1b1b", "#1b1b1b"), ink("#c6e3ff", "#ff5a36", "#ffd21f", "#2563a8", "#0f2f55")],
+  [["Mystery", "Crime", "Thriller"], NightTrain, ink("#e8dbf8", "#e4572e", "#ffdf85", "#6b468a", "#3b1457"), ink("#cdeaf5", "#d6483a", "#ffe39a", "#2f6d91", "#14324d")],
+  [["Drama", "Historical", "Documentary"], Projector, ink("#ffdfbd", "#f29a2e", "#fff4e2", "#7a3420", "#5a1a0a"), ink("#d9efd4", "#e9a52f", "#f5fcf0", "#3d7350", "#17361f")],
 ];
 
 function look(film) {

@@ -59,7 +59,7 @@ export function Confirm({ ask, onClose }) {
   }, [ask]);
   return (
     <dialog ref={dialog} onClose={onClose} aria-labelledby="confirm-title"
-      className="m-auto w-[min(26rem,calc(100vw-2rem))] rounded-xl bg-panel p-6 text-ink backdrop:bg-night/70">
+      className="m-auto w-[min(26rem,calc(100vw-2rem))] rounded-xl bg-panel p-6 text-ink backdrop:bg-ink/40">
       <h2 id="confirm-title" className="text-xl font-bold">{ask?.title}</h2>
       <p className="soft mt-2">{ask?.text}</p>
       <div className="mt-6 flex justify-end gap-2">

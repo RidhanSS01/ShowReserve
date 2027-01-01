@@ -31,7 +31,7 @@ export default function Wallet() {
 
   return (
     <div className="mx-auto max-w-3xl pt-10">
-      <section className="flex flex-wrap items-center gap-5 rounded-2xl bg-curtain p-7 text-white sm:p-9">
+      <section className="flex flex-wrap items-center gap-5 rounded-2xl bg-[#ffefbd] p-7 sm:p-9">
         <Coin className="size-16 sm:size-20" />
         <div className="mr-auto">
           <h1 className="font-semibold">{user.full_name}&apos;s wallet</h1>
