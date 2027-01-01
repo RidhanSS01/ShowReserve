@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, Navigate, useLocation } from "react-router-dom";
 
 import { useAuth } from "../auth.jsx";
+import AuthPage from "../components/AuthPage.jsx";
 import { Field } from "../components/ui.jsx";
 import { useToast } from "../toast.jsx";
 
@@ -27,12 +28,11 @@ export default function SignIn() {
   };
 
   return (
-    <form onSubmit={submit} className="card mx-auto max-w-sm space-y-4">
-      <h1 className="text-2xl font-bold">Sign in</h1>
+    <AuthPage title="Welcome back" intro="Sign in to pick your seats." onSubmit={submit}>
       <Field label="Username or email" required autoComplete="username" value={form.identifier} onChange={set("identifier")} />
       <Field label="Password" type="password" required autoComplete="current-password" value={form.password} onChange={set("password")} />
-      <button className="btn w-full" disabled={busy}>{busy ? "Signing in..." : "Sign in"}</button>
-      <p className="muted text-center">New here? <Link className="underline" to="/signup">Create an account</Link></p>
-    </form>
+      <button className="btn w-full" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
+      <p className="soft">New here? <Link className="link text-ink" to="/signup">Create an account</Link></p>
+    </AuthPage>
   );
 }

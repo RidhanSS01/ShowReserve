@@ -1,9 +1,11 @@
 import re
+from unittest.mock import patch
 
 import pytest
 from django.core import mail
 from django.test import Client
 
+from accounts import otp
 from accounts.models import User, WalletTransaction
 
 pytestmark = pytest.mark.django_db
@@ -79,6 +81,92 @@ def test_signup_code_does_not_reveal_registered_emails(web, make_user):
     again = [web("post", "/auth/signup/code", {"email": e}).status_code
              for e in ("taken@example.com", "new@example.com")]
     assert again == [429, 429]
+
+
+def test_account_exists_email_links_to_the_sign_in_page(web, make_user):
+    make_user("taken")
+    web("post", "/auth/signup/code", {"email": "taken@example.com"})
+    assert mail.outbox[-1].body.endswith("/signin")  # must match the route in frontend/src/App.jsx
+
+
+def test_wrong_code_answers_the_same_for_registered_and_new_emails(web, make_user):
+    make_user("taken")
+    answers = {}
+    for email in ("taken@example.com", "new@example.com"):
+        web("post", "/auth/signup/code", {"email": email})
+        payload = signup_payload("000000", email=email, username="newname")
+        with patch.object(otp.hmac, "compare_digest", return_value=False):  # every guess is wrong
+            answers[email] = [web("post", "/auth/signup", payload).json() for _ in range(6)]
+
+    assert answers["taken@example.com"] == answers["new@example.com"]
+    assert [a["code"] for a in answers["new@example.com"]] == ["otp_invalid"] * 5 + ["otp_locked"]
+
+
+def test_guessing_the_unsent_code_reveals_nothing_and_creates_nothing(web, make_user):
+    make_user("taken")
+    code = otp.issue("taken@example.com")  # stands in for a lucky guess
+    response = web("post", "/auth/signup", signup_payload(code, email="taken@example.com"))
+    assert (response.status_code, response.json()["code"]) == (400, "otp_invalid")
+    assert User.objects.count() == 1
+
+
+def test_the_code_for_a_registered_email_is_never_sent(web, make_user):
+    make_user("taken")
+    web("post", "/auth/signup/code", {"email": "taken@example.com"})
+    assert len(mail.outbox) == 1
+    assert not re.search(r"\b\d{6}\b", mail.outbox[0].body)
+
+
+def sign_in(web, identifier, password="Str0ng!pass", ip="10.0.0.1"):
+    web.client.defaults["REMOTE_ADDR"] = ip
+    return web("post", "/auth/session", {"identifier": identifier, "password": password})
+
+
+@pytest.mark.parametrize("identifier", ["sam", "nobody"], ids=["real account", "unknown account"])
+def test_guessing_is_limited_per_account_across_ips(web, make_user, identifier):
+    make_user("sam")
+    for i in range(10):
+        assert sign_in(web, identifier, "wrong-password", ip=f"10.0.0.{i}").status_code == 401
+
+    locked = sign_in(web, identifier, ip="10.9.9.9")  # even the right password, from a fresh address
+    assert (locked.status_code, locked.json()["code"]) == (429, "login_locked")
+    assert int(locked["Retry-After"]) > 0
+
+
+def test_username_is_case_insensitive_and_shares_one_budget(web, make_user):
+    make_user("sam")
+    assert sign_in(web, "SAM").json()["username"] == "sam"
+    for i in range(10):
+        sign_in(web, ["sam", "Sam", "SAM"][i % 3], "wrong-password")
+    assert sign_in(web, "sAm").status_code == 429
+
+
+def test_username_and_email_share_one_budget(web, make_user):
+    make_user("sam")
+    for i in range(10):
+        sign_in(web, "sam" if i % 2 else "SAM@example.com", "wrong-password")
+    assert sign_in(web, "sam@example.com").status_code == 429
+    assert sign_in(web, "sam").status_code == 429
+
+
+def test_a_successful_sign_in_resets_the_count(web, make_user):
+    make_user("sam")
+    for _ in range(2):
+        for _ in range(9):
+            sign_in(web, "sam", "wrong-password")
+        assert sign_in(web, "sam").status_code == 200
+
+
+def test_django_admin_login_is_limited_too(client, make_user):
+    make_user("root", is_staff=True, is_superuser=True)
+
+    def attempt(password):
+        return client.post("/admin/login/?next=/admin/", {"username": "root", "password": password})
+
+    for _ in range(10):
+        attempt("wrong-password")
+    assert attempt("Str0ng!pass").status_code == 200  # the form again, not a redirect into the admin
+    assert "_auth_user_id" not in client.session
 
 
 def test_banned_user_cannot_sign_in(web, make_user):

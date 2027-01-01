@@ -1,9 +1,12 @@
 from datetime import datetime
 
+from django.conf import settings
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.validators import validate_email
 from ninja import Field, Schema
 from pydantic import field_validator
+
+from showreserve.schemas import Text
 
 USERNAME_PATTERN = r"^[A-Za-z0-9_]{3,20}$"
 
@@ -22,7 +25,7 @@ class MessageOut(Schema):
 
 
 class LoginIn(Schema):
-    identifier: str = Field(min_length=1, max_length=254, description="Username or email")
+    identifier: Text = Field(min_length=1, max_length=254, description="Username or email")
     password: str = Field(min_length=1, max_length=128)
 
 
@@ -33,7 +36,7 @@ class CodeRequestIn(Schema):
 
 
 class SignupIn(Schema):
-    full_name: str = Field(min_length=1, max_length=100)
+    full_name: Text = Field(min_length=1, max_length=100)
     username: str = Field(pattern=USERNAME_PATTERN)
     email: str
     password: str = Field(min_length=8, max_length=128)
@@ -56,6 +59,11 @@ class UserOut(Schema):
     email: str
     balance: int
     is_admin: bool
+    has_assistant: bool = Field(description="Whether the booking assistant is switched on")
+
+    @staticmethod
+    def resolve_has_assistant(obj) -> bool:
+        return bool(settings.ASSISTANT_PROVIDER)
 
     @staticmethod
     def resolve_is_admin(obj) -> bool:

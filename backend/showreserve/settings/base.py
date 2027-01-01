@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
+from corsheaders.defaults import default_headers
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent  # backend/
@@ -77,6 +78,7 @@ INSTALLED_APPS = [
     "accounts",
     "catalog",
     "bookings",
+    "assistant",
 ]
 
 MIDDLEWARE = [
@@ -111,7 +113,7 @@ TEMPLATES = [
     },
 ]
 
-DATABASES = {"default": database_from_url(env("DATABASE_URL", "sqlite:///db.sqlite3"))}
+DATABASES = {"default": database_from_url(env("DATABASE_URL") or "sqlite:///db.sqlite3")}
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # Shared cache: required for rate limiting to work across multiple gunicorn workers.
@@ -143,6 +145,7 @@ SESSION_COOKIE_AGE = 60 * 60 * 24 * 7
 
 CORS_ALLOWED_ORIGINS = env_list("CORS_ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173")
 CORS_ALLOW_CREDENTIALS = True
+CORS_ALLOW_HEADERS = (*default_headers, "idempotency-key")
 CSRF_TRUSTED_ORIGINS = env_list("CSRF_TRUSTED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173")
 
 EMAIL_BACKEND = env("EMAIL_BACKEND", "django.core.mail.backends.smtp.EmailBackend")
@@ -200,6 +203,26 @@ SHOW_TURNAROUND_MINUTES = 20  # cleaning time between two shows on the same scre
 SIGNUP_BONUS_COINS = 1500
 TOP_UP_TARGET_COINS = 1500
 TOP_UP_COOLDOWN_SECONDS = 10 * 60
+
+# Stops one account from blocking seats for free by holding and releasing them over and over.
+MAX_UNPAID_HOLDS_PER_SHOW = env_int("MAX_UNPAID_HOLDS_PER_SHOW", 3)
+UNPAID_HOLD_WINDOW_SECONDS = 60 * 60
+
+# Per account, on top of the per-IP rate limit. A successful sign-in resets the count.
+LOGIN_MAX_ATTEMPTS = 10
+LOGIN_WINDOW_SECONDS = 15 * 60
+
+CHECK_IN_OPENS_MINUTES = 60  # how long before showtime tickets can be checked in
+
+# Search by meaning. Needs `manage.py embed_movies` once; until then search uses keywords only.
+SEARCH_EMBEDDINGS = env_bool("SEARCH_EMBEDDINGS", True)
+EMBEDDING_CACHE_DIR = env("EMBEDDING_CACHE_DIR") or BASE_DIR / ".models"
+
+# Booking assistant. Off until a provider is chosen; see assistant/providers.py.
+ASSISTANT_PROVIDER = env("ASSISTANT_PROVIDER", "")
+ASSISTANT_MODEL = env("ASSISTANT_MODEL") or "qwen3.5:4b"
+ASSISTANT_OLLAMA_URL = env("ASSISTANT_OLLAMA_URL") or "http://127.0.0.1:11434"
+ASSISTANT_TIMEOUT_SECONDS = 50  # for one answer; nginx gives up after 60
 
 OTP_TTL_SECONDS = 10 * 60
 OTP_MAX_ATTEMPTS = 5

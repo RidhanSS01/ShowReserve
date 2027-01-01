@@ -7,5 +7,6 @@ db.sqlite3
 staticfiles/
 .pytest_cache/
 .ruff_cache/
+.models/
 node_modules/
 dist/

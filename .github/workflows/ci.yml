@@ -6,7 +6,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:17-alpine
+        image: pgvector/pgvector:pg17
         env: { POSTGRES_USER: ci, POSTGRES_PASSWORD: ci, POSTGRES_DB: showreserve }
         ports: ["5432:5432"]
         options: --health-cmd pg_isready --health-interval 5s --health-retries 10
@@ -18,6 +18,9 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - run: ruff check .
       - run: python manage.py makemigrations --check --dry-run
+      - uses: actions/cache@v4  # the search model, so its quality test runs too
+        with: { path: backend/.models, key: "models-${{ hashFiles('backend/catalog/embeddings.py') }}" }
+      - run: python manage.py embed_movies --download-only
       - run: pytest
         env: { DATABASE_URL: "postgresql://ci:ci@localhost:5432/showreserve" }
 

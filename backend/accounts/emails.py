@@ -59,7 +59,7 @@ def send_account_exists(email: str) -> None:
     The API response is identical either way, so the sign-up endpoint cannot be
     used to find out which emails have accounts. Only the inbox owner learns it.
     """
-    login_url = f"{settings.FRONTEND_URL}/login"
+    login_url = f"{settings.FRONTEND_URL}/signin"
     send(
         email,
         "You already have a ShowReserve account",

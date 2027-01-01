@@ -1,14 +1,24 @@
-"""Production: fail fast on missing secrets, HTTPS-only cookies, HSTS."""
+"""Production: fail fast on missing or unsafe configuration, HTTPS-only cookies, HSTS."""
 
 from django.core.exceptions import ImproperlyConfigured
 
 from .base import *  # noqa: F403
-from .base import env_bool, env_int
+from .base import env, env_bool, env_int
 
 DEBUG = False
 
-if not SECRET_KEY:  # noqa: F405
-    raise ImproperlyConfigured("DJANGO_SECRET_KEY must be set in production.")
+# The development fallbacks for these are silently unsafe, so refuse to start without them.
+_REQUIRED = {
+    "DJANGO_SECRET_KEY": "signs sessions and sign-up codes",
+    "DATABASE_URL": "the fallback is SQLite, which has no row locks",
+    "REDIS_URL": "without it each worker counts rate limits separately",
+    "TRUSTED_PROXY_COUNT": "wrong values merge or forge client IPs; use 0 if there is no proxy",
+}
+_missing = [f"{name} ({why})" for name, why in _REQUIRED.items() if not env(name)]
+if _missing:
+    raise ImproperlyConfigured("Set these in production: " + "; ".join(_missing))
+if DATABASES["default"]["ENGINE"] != "django.db.backends.postgresql":  # noqa: F405
+    raise ImproperlyConfigured("DATABASE_URL must point to PostgreSQL in production.")
 if not ALLOWED_HOSTS:  # noqa: F405
     raise ImproperlyConfigured("ALLOWED_HOSTS must be set in production.")
 

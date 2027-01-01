@@ -49,6 +49,11 @@ class Gone(DomainError):
     code = "gone"
 
 
+class ServiceUnavailable(DomainError):
+    status = 503
+    code = "unavailable"
+
+
 class TooManyRequests(DomainError):
     status = 429
     code = "too_many_requests"

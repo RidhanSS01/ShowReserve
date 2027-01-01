@@ -4,6 +4,7 @@ from django.contrib.auth.models import AbstractUser
 from django.db import models
 from django.db.models import Q
 from django.db.models.functions import Lower
+from ninja.responses import NinjaJSONEncoder
 
 
 class User(AbstractUser):
@@ -72,3 +73,19 @@ class WalletTransaction(models.Model):
 
     def __str__(self) -> str:
         return f"{self.user} {self.kind} {self.amount:+d}"
+
+
+class IdempotencyKey(models.Model):
+    """A request that already took effect, and its response. See showreserve.idempotency."""
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="+")
+    key = models.CharField(max_length=128)
+    fingerprint = models.CharField(max_length=64, help_text="SHA-256 of the method, path and body")
+    response = models.JSONField(null=True, encoder=NinjaJSONEncoder)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["user", "key"], name="idempotency_key_once_per_user")]
+
+    def __str__(self) -> str:
+        return f"{self.key} ({self.user_id})"

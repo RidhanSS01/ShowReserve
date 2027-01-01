@@ -9,16 +9,16 @@ export function ToastProvider({ children }) {
   const show = useCallback((message, kind = "error") => {
     const id = crypto.randomUUID?.() ?? String(Math.random());
     setToasts((list) => [...list, { id, message, kind }]);
-    setTimeout(() => setToasts((list) => list.filter((t) => t.id !== id)), 4500);
+    setTimeout(() => setToasts((list) => list.filter((t) => t.id !== id)), 5000);
   }, []);
 
   return (
     <ToastContext.Provider value={show}>
       {children}
-      <div className="fixed right-4 bottom-4 z-50 flex max-w-sm flex-col gap-2" aria-live="polite">
+      <div className="fixed inset-x-4 top-20 z-50 flex flex-col items-center gap-2" aria-live="polite">
         {toasts.map((t) => (
           <div key={t.id} role="status"
-            className={`rounded-lg px-4 py-3 text-sm text-white shadow-lg ${t.kind === "error" ? "bg-rose-600" : "bg-emerald-600"}`}>
+            className={`max-w-md rounded-lg border-l-8 bg-panel px-4 py-3 font-medium ring-1 ring-line shadow-xl ${t.kind === "error" ? "border-[#ff6a55]" : "border-[#4fc98a]"}`}>
             {t.message}
           </div>
         ))}

@@ -6,15 +6,18 @@ request, including sign-up and sign-in, must pass the CSRF check.
 """
 
 import logging
+import math
 
 from django.contrib.auth import authenticate, login, logout
 from django.middleware.csrf import get_token
 from ninja import Router, Status
-from ninja.pagination import LimitOffsetPagination, paginate
+from ninja.pagination import paginate
 from ninja.security import django_auth
 from ninja.utils import check_csrf
 
-from showreserve.errors import Forbidden, InvalidCredentials
+from showreserve import idempotency
+from showreserve.errors import Forbidden, InvalidCredentials, TooManyRequests
+from showreserve.schemas import Page
 from showreserve.throttles import per_ip, per_user
 
 from . import services, wallet
@@ -66,6 +69,12 @@ def sign_in(request, payload: LoginIn):
     user = authenticate(request, username=payload.identifier.strip(), password=payload.password)
     if user is None:
         logger.info("auth.signin_failed")
+        if wait := getattr(request, "login_retry_after", None):
+            raise TooManyRequests(
+                f"Too many sign-in attempts for this account. Try again in {math.ceil(wait / 60)} min.",
+                retry_after=wait,
+                code="login_locked",
+            )
         raise InvalidCredentials("Wrong username, email or password.")
     login(request, user)  # rotates the session key and CSRF token (prevents session fixation)
     logger.info("auth.signin user=%s", user.pk)
@@ -84,13 +93,13 @@ def me(request):
 
 
 @wallet_router.post("/top-up", response=BalanceOut, throttle=per_user("topup", "5/m"))
-def top_up(request):
+def top_up(request, key: idempotency.KeyHeader = None):
     """Refill the wallet to the default amount (once every 10 minutes)."""
-    return {"balance": wallet.top_up(request.user)}
+    return idempotency.run(request, key, BalanceOut, lambda: {"balance": wallet.top_up(request.user)})
 
 
 @wallet_router.get("/transactions", response=list[WalletTransactionOut])
-@paginate(LimitOffsetPagination)
+@paginate(Page)
 def transactions(request):
     """Your coin ledger, newest first."""
     return request.user.wallet_transactions.all()

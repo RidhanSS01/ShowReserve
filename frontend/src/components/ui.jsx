@@ -1,42 +1,71 @@
+import { useEffect, useRef } from "react";
+
 export const Spinner = () => (
-  <div className="flex justify-center py-16" role="status" aria-label="Loading">
-    <div className="size-8 animate-spin rounded-full border-4 border-zinc-300 border-t-indigo-600" />
+  <div role="status" aria-label="Loading" className="grid gap-4 py-8">
+    <div className="skeleton h-10 w-2/3 max-w-md" /><div className="skeleton h-48" /><div className="skeleton h-24" />
   </div>
 );
 
-export const Empty = ({ children }) => <p className="muted py-12 text-center">{children}</p>;
+export function Empty({ title, children }) {
+  return (
+    <div className="rounded-xl border-2 border-dashed border-line px-6 py-14 text-center">
+      <p className="text-xl font-semibold">{title}</p>
+      {children && <div className="soft mx-auto mt-2 max-w-md">{children}</div>}
+    </div>
+  );
+}
 
 /** Shared loading/error handling for anything returned by useLoad. */
-export function Loaded({ state, children }) {
+export function Loaded({ state, children, fallback = <Spinner /> }) {
   if (state.error) {
     return (
-      <div className="py-12 text-center">
-        <p className="mb-3">{state.error.message}</p>
-        <button className="btn btn-ghost" onClick={state.reload}>Try again</button>
-      </div>
+      <Empty title={state.error.message}>
+        <button className="btn btn-quiet mt-3" onClick={state.reload}>Try again</button>
+      </Empty>
     );
   }
-  if (!state.data) return <Spinner />;
+  if (!state.data) return fallback;
   return children(state.data);
 }
 
-export const Field = ({ label, ...props }) => (
+export const PageTitle = ({ children, aside }) => (
+  <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
+    <h1 className="title text-4xl sm:text-5xl">{children}</h1>
+    {aside}
+  </div>
+);
+
+export const Field = ({ label, hint, ...props }) => (
   <label className="block">
-    <span className="mb-1 block text-sm font-medium">{label}</span>
+    <span className="mb-1 block font-semibold">{label}</span>
     <input className="input" {...props} />
+    {hint && <span className="soft mt-1 block text-sm">{hint}</span>}
   </label>
 );
 
-// Generated locally so the app needs no image host.
-export function Poster({ movie, className = "" }) {
-  if (movie.poster_url) {
-    return <img src={movie.poster_url} alt="" loading="lazy" className={`aspect-[2/3] w-full object-cover ${className}`} />;
-  }
-  const hue = [...movie.title].reduce((sum, c) => sum + c.charCodeAt(0), 0) % 360;
+export const Coin = ({ className = "size-4" }) => (
+  <svg viewBox="0 0 20 20" aria-hidden="true" className={`inline-block shrink-0 ${className}`}>
+    <circle cx="10" cy="10" r="10" fill="#f7b500" /><circle cx="10" cy="10" r="7" fill="none" stroke="#a87400" strokeWidth="1.500" />
+    <path d="M10 6.500v7" stroke="#a87400" strokeWidth="2" strokeLinecap="round" />
+  </svg>
+);
+
+/** `ask` is null (closed) or { title, text, action, onYes }. */
+export function Confirm({ ask, onClose }) {
+  const dialog = useRef(null);
+  useEffect(() => {
+    if (ask) dialog.current.showModal();
+    else dialog.current.close();
+  }, [ask]);
   return (
-    <div aria-hidden="true" className={`flex aspect-[2/3] w-full items-end p-4 ${className}`}
-      style={{ background: `linear-gradient(160deg, hsl(${hue} 65% 45%), hsl(${(hue + 60) % 360} 60% 18%))` }}>
-      <span className="text-xl font-bold text-white">{movie.title}</span>
-    </div>
+    <dialog ref={dialog} onClose={onClose} aria-labelledby="confirm-title"
+      className="m-auto w-[min(26rem,calc(100vw-2rem))] rounded-xl bg-panel p-6 text-ink backdrop:bg-ink/40">
+      <h2 id="confirm-title" className="text-xl font-bold">{ask?.title}</h2>
+      <p className="soft mt-2">{ask?.text}</p>
+      <div className="mt-6 flex justify-end gap-2">
+        <button className="btn btn-quiet" onClick={onClose}>Go back</button>
+        <button className="btn btn-danger" onClick={() => { onClose(); ask.onYes(); }}>{ask?.action}</button>
+      </div>
+    </dialog>
   );
 }

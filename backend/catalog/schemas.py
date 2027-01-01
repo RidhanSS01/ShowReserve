@@ -5,6 +5,8 @@ from django.core.validators import URLValidator
 from ninja import Field, Schema
 from pydantic import field_validator
 
+from showreserve.schemas import Text
+
 from .layouts import ScreenLayout
 
 _url = URLValidator(schemes=["http", "https"])
@@ -48,13 +50,13 @@ class ShowOut(Schema):
 
 
 class MovieIn(Schema):
-    title: str = Field(min_length=1, max_length=255)
-    description: str = Field(min_length=1, max_length=5000)
+    title: Text = Field(min_length=1, max_length=255)
+    description: Text = Field(min_length=1, max_length=5000)
     duration_minutes: int = Field(ge=1, le=600)
     release_date: date | None = None
     poster_url: str = Field(default="", max_length=500)
-    language: str = Field(min_length=1, max_length=50)
-    genres: list[str] = Field(min_length=1, max_length=8)
+    language: Text = Field(min_length=1, max_length=50)
+    genres: list[Text] = Field(min_length=1, max_length=8)
 
     @field_validator("title", "language")
     @classmethod

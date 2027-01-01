@@ -1,5 +1,7 @@
 from datetime import datetime
+from uuid import UUID
 
+from django.utils import timezone
 from ninja import Field, Schema
 
 from catalog.schemas import ShowOut
@@ -27,12 +29,13 @@ class SeatOut(Schema):
 
 class HoldIn(Schema):
     show_id: int
-    seat_ids: list[str] = Field(min_length=1, max_length=50)
+    seat_ids: list[UUID] = Field(min_length=1, max_length=50)
 
 
 class HoldOut(Schema):
     id: str
     expires_at: datetime
+    seconds_left: float = Field(description="Count down from this, not expires_at: the client's clock may be wrong")
     total_price: int
     show: ShowOut
     seats: list[SeatOut]
@@ -40,6 +43,10 @@ class HoldOut(Schema):
     @staticmethod
     def resolve_seats(obj):
         return sorted(obj.seats.all(), key=lambda s: (s.row, s.col))
+
+    @staticmethod
+    def resolve_seconds_left(obj) -> float:
+        return max(0.0, (obj.expires_at - timezone.now()).total_seconds())
 
     @staticmethod
     def resolve_total_price(obj) -> int:
@@ -59,6 +66,7 @@ class BookingOut(Schema):
     refund_amount: int
     status: str
     created_at: datetime
+    checked_in_at: datetime | None
 
 
 class TicketOut(Schema):
@@ -69,6 +77,7 @@ class TicketOut(Schema):
     show_time: datetime
     seat_labels: str
     status: str
+    checked_in_at: datetime | None
 
 
 class AdminBookingOut(BookingOut):

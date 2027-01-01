@@ -1,5 +1,6 @@
 from django.db import models
 from django.db.models import Q
+from pgvector.django import VectorField
 
 
 class Genre(models.Model):
@@ -44,6 +45,18 @@ class Movie(models.Model):
 
     def __str__(self) -> str:
         return self.title
+
+
+class MovieEmbedding(models.Model):
+    """The meaning of a movie's title, genres and description as a vector. See catalog.embeddings."""
+
+    movie = models.OneToOneField(Movie, on_delete=models.CASCADE, primary_key=True, related_name="embedding")
+    vector = VectorField(dimensions=768)
+    model = models.CharField(max_length=100)
+    text_hash = models.CharField(max_length=64)  # tells when the text changed and the vector is stale
+
+    def __str__(self) -> str:
+        return f"Embedding of {self.movie_id}"
 
 
 class Screen(models.Model):

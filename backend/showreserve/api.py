@@ -12,6 +12,7 @@ from ninja.errors import HttpError, Throttled, ValidationError
 
 from accounts.api import router as auth_router
 from accounts.api import wallet_router
+from assistant.api import router as assistant_router
 from bookings.api import router as bookings_router
 from catalog.api import router as catalog_router
 from showreserve.admin_api import router as admin_router
@@ -36,6 +37,7 @@ api.add_router("/auth", auth_router, tags=["auth"])
 api.add_router("/wallet", wallet_router, tags=["wallet"])
 api.add_router("", catalog_router, tags=["catalog"])
 api.add_router("", bookings_router, tags=["bookings"])
+api.add_router("/assistant", assistant_router, tags=["assistant"])
 api.add_router("/admin", admin_router, tags=["admin"])
 
 
